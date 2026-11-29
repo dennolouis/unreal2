@@ -116,6 +116,9 @@ public:
 	UFUNCTION(BlueprintCallable)
 	void HandleDeath();
 
+	UFUNCTION(BlueprintPure)
+	bool IsDead() const { return bIsDead; }
+
 	virtual void EndLockOnWithActor(AActor* ActorRef) override;
 
 	virtual bool CanTakeDamage(AActor* Opponent) override;
