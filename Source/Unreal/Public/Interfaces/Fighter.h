@@ -31,4 +31,7 @@ public:
 	virtual float GetMeleeRange() { return 0.0f; }
 
 	virtual bool CanTakeDamage(AActor* Opponent) { return true; }
+
+	// Called on the attacker when its hit was parried by Parrier. Default: no reaction.
+	virtual void OnParried(AActor* Parrier) {}
 };

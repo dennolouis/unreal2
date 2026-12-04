@@ -203,6 +203,11 @@ void AMainCharacter::EndLockOnWithActor(AActor* ActorRef)
 
 bool AMainCharacter::CanTakeDamage(AActor* Opponent)
 {
+	if (BlockComp)
+	{
+		BlockComp->ResetLastHitDefended();
+	}
+
 	if (PlayerActionsComp && PlayerActionsComp->bIsRollActive)
 	{
 		return false;

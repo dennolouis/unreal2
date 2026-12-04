@@ -12,7 +12,12 @@
 #include "Kismet/GameplayStatics.h"
 #include "Sound/SoundBase.h"
 #include "Particles/ParticleSystem.h"
+#include "NiagaraFunctionLibrary.h"
+#include "NiagaraSystem.h"
 #include "Animation/AnimInstance.h"
+#include "Combat/Weapon.h"
+#include "Interfaces/Fighter.h"
+#include "GameFramework/PlayerController.h"
 
 UBlockComponent::UBlockComponent()
 {
@@ -79,6 +84,7 @@ void UBlockComponent::StartBlock()
 
 	DefenseState = EDefenseState::Blocking;
 	SetAnimationBlocking(true);
+	UE_LOG(LogTemp, Log, TEXT("[Block] %s started blocking."), *GetNameSafe(GetOwner()));
 }
 
 void UBlockComponent::StopBlock()
@@ -89,6 +95,7 @@ void UBlockComponent::StopBlock()
 	{
 		DefenseState = EDefenseState::None;
 		SetAnimationBlocking(false);
+		UE_LOG(LogTemp, Log, TEXT("[Block] %s stopped blocking."), *GetNameSafe(GetOwner()));
 	}
 }
 
@@ -98,6 +105,13 @@ void UBlockComponent::StartParry()
 
 	if (!CanStartParry())
 	{
+		UE_LOG(LogTemp, Log,
+			TEXT("[Parry] StartParry rejected: bCanStartParry=%d (recovery), DefenseState=%d, MontageActive=%d, ParryMontageValid=%d, OwnerCanParry=%d"),
+			bCanStartParry ? 1 : 0,
+			static_cast<int32>(DefenseState),
+			bIsParryMontageActive ? 1 : 0,
+			IsValid(ParryAnimMontage) ? 1 : 0,
+			CanOwnerPerformParry() ? 1 : 0);
 		return;
 	}
 
@@ -113,10 +127,13 @@ void UBlockComponent::StartParry()
 
 	if (CharacterRef->PlayAnimMontage(ParryAnimMontage) <= 0.0f)
 	{
+		UE_LOG(LogTemp, Warning, TEXT("[Parry] Failed to play parry montage %s."), *GetNameSafe(ParryAnimMontage));
 		bIsParryMontageActive = false;
 		DefenseState = EDefenseState::None;
 		return;
 	}
+
+	UE_LOG(LogTemp, Log, TEXT("[Parry] Parry started (%s)."), *GetNameSafe(ParryAnimMontage));
 
 	bCanStartParry = false;
 	if (ParryRecovery <= 0.0f)
@@ -162,18 +179,24 @@ void UBlockComponent::SetParryWindowOpen(bool bIsOpen)
 {
 	if (!bIsOpen)
 	{
+		if (bIsParryWindowOpen)
+		{
+			UE_LOG(LogTemp, Log, TEXT("[Parry] Parry window closed."));
+		}
 		bIsParryWindowOpen = false;
 		return;
 	}
 
 	if (!bIsParryMontageActive || !CanOwnerPerformParry())
 	{
+		UE_LOG(LogTemp, Log, TEXT("[Parry] Parry window cancelled (MontageActive=%d)."), bIsParryMontageActive ? 1 : 0);
 		CancelDefense();
 		return;
 	}
 
 	DefenseState = EDefenseState::Parrying;
 	bIsParryWindowOpen = true;
+	UE_LOG(LogTemp, Log, TEXT("[Parry] Parry window open."));
 }
 
 void UBlockComponent::CancelDefense()
@@ -195,16 +218,27 @@ void UBlockComponent::CancelDefense()
 
 bool UBlockComponent::Check(AActor* Opponent)
 {
+	bLastHitDefended = false;
+	AActor* Attacker = ResolveAttacker(Opponent);
+
 	if (IsParrying() && IsParryWindowOpen())
 	{
-		HandleSuccessfulParry(Opponent);
+		bLastHitDefended = true;
+		HandleSuccessfulParry(Attacker);
 		return false;
+	}
+
+	if (IsParrying())
+	{
+		UE_LOG(LogTemp, Log, TEXT("[Parry] Hit from %s landed outside the parry window."), *GetNameSafe(Attacker));
 	}
 
 	if (!IsBlocking() || !bCanBlock)
 	{
 		return true;
 	}
+
+	Opponent = Attacker;
 
 	ACharacter* CharacterRef = Cast<ACharacter>(GetOwner());
 	if (!CharacterRef || !CharacterRef->Implements<UMainplayer>())
@@ -228,11 +262,15 @@ bool UBlockComponent::Check(AActor* Opponent)
 	const double Result = FVector::DotProduct(OpponentForward, PlayerForward);
 	if (Result > 0.0 || !PlayerRef->HasEnoughStamina(StaminaCost))
 	{
+		UE_LOG(LogTemp, Log, TEXT("[Block] Block failed vs %s (Dot=%.2f, behind=%d, enough stamina=%d)."),
+			*GetNameSafe(Opponent), Result, Result > 0.0 ? 1 : 0, PlayerRef->HasEnoughStamina(StaminaCost) ? 1 : 0);
 		return true;
 	}
 
 	CharacterRef->PlayAnimMontage(BlockAnimMontage);
 	OnBlockDelegate.Broadcast(StaminaCost);
+	bLastHitDefended = true;
+	UE_LOG(LogTemp, Log, TEXT("[Block] Blocked hit from %s (stamina cost %.1f)."), *GetNameSafe(Opponent), StaminaCost);
 	return false;
 }
 
@@ -289,29 +327,95 @@ void UBlockComponent::SetAnimationBlocking(bool bBlocking) const
 	}
 }
 
+AActor* UBlockComponent::ResolveAttacker(AActor* DamageCauser)
+{
+	if (!DamageCauser || DamageCauser->Implements<UFighter>())
+	{
+		return DamageCauser;
+	}
+
+	if (const AWeapon* Weapon = Cast<AWeapon>(DamageCauser))
+	{
+		if (Weapon->CharacterRef)
+		{
+			return Weapon->CharacterRef;
+		}
+	}
+
+	if (AActor* CauserOwner = DamageCauser->GetOwner())
+	{
+		return CauserOwner;
+	}
+
+	return DamageCauser;
+}
+
 void UBlockComponent::HandleSuccessfulParry(AActor* Opponent)
 {
+	UE_LOG(LogTemp, Log, TEXT("[Parry] Successful parry against %s."), *GetNameSafe(Opponent));
+
 	OnSuccessfulParryDelegate.Broadcast(Opponent);
 
-	if (AActor* OwnerActor = GetOwner())
+	if (Opponent && Opponent->Implements<UFighter>())
 	{
-		if (UHitStopComponent* HitStopComp = OwnerActor->FindComponentByClass<UHitStopComponent>())
+		if (IFighter* FighterRef = Cast<IFighter>(Opponent))
 		{
-			HitStopComp->TriggerHitStop(Opponent);
+			FighterRef->OnParried(GetOwner());
+		}
+	}
+	else
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[Parry] Attacker %s does not implement IFighter; no stagger applied."), *GetNameSafe(Opponent));
+	}
+
+	AActor* OwnerActor = GetOwner();
+	if (!IsValid(OwnerActor))
+	{
+		return;
+	}
+
+	if (UHitStopComponent* HitStopComp = OwnerActor->FindComponentByClass<UHitStopComponent>())
+	{
+		HitStopComp->TriggerHitStop(Opponent);
+	}
+
+	if (UWorld* World = GetWorld())
+	{
+		const FVector SpawnLocation = OwnerActor->GetActorLocation();
+		const FRotator SpawnRotation = OwnerActor->GetActorRotation();
+
+		if (IsValid(SuccessfulParryNiagaraEffect))
+		{
+			UNiagaraFunctionLibrary::SpawnSystemAtLocation(
+				World,
+				SuccessfulParryNiagaraEffect,
+				SpawnLocation,
+				SpawnRotation);
 		}
 
-		if (SuccessfulParrySound)
-		{
-			UGameplayStatics::PlaySoundAtLocation(this, SuccessfulParrySound, OwnerActor->GetActorLocation());
-		}
-
-		if (SuccessfulParryEffect)
+		if (IsValid(SuccessfulParryEffect))
 		{
 			UGameplayStatics::SpawnEmitterAtLocation(
-				this,
+				World,
 				SuccessfulParryEffect,
-				OwnerActor->GetActorLocation(),
-				OwnerActor->GetActorRotation());
+				SpawnLocation,
+				SpawnRotation);
+		}
+
+		if (IsValid(SuccessfulParrySound))
+		{
+			UGameplayStatics::PlaySoundAtLocation(World, SuccessfulParrySound, SpawnLocation);
+		}
+	}
+
+	if (SuccessfulParryCameraShake)
+	{
+		if (const ACharacter* OwnerCharacter = Cast<ACharacter>(OwnerActor))
+		{
+			if (APlayerController* PlayerController = Cast<APlayerController>(OwnerCharacter->GetController()))
+			{
+				PlayerController->ClientStartCameraShake(SuccessfulParryCameraShake);
+			}
 		}
 	}
 }

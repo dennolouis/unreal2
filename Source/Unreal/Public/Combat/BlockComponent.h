@@ -48,6 +48,12 @@ class UNREAL_API UBlockComponent : public UActorComponent
 	class USoundBase* SuccessfulParrySound{ nullptr };
 
 	UPROPERTY(EditAnywhere, Category = "Parry|Feedback")
+	class UNiagaraSystem* SuccessfulParryNiagaraEffect{ nullptr };
+
+	UPROPERTY(EditAnywhere, Category = "Parry|Feedback")
+	TSubclassOf<class UCameraShakeBase> SuccessfulParryCameraShake;
+
+	UPROPERTY(EditAnywhere, Category = "Parry|Feedback")
 	class UParticleSystem* SuccessfulParryEffect{ nullptr };
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Defense", meta = (AllowPrivateAccess = "true"))
@@ -66,6 +72,9 @@ class UNREAL_API UBlockComponent : public UActorComponent
 	bool bIsParryWindowOpen{ false };
 
 	bool bIsParryMontageActive{ false };
+
+	// True when the most recent Check() negated the incoming hit (block or parry)
+	bool bLastHitDefended{ false };
 	FTimerHandle ParryRecoveryTimerHandle;
 	TWeakObjectPtr<class UAnimInstance> BoundAnimInstance;
 
@@ -92,6 +101,9 @@ protected:
 	bool CanOwnerPerformParry() const;
 	void SetAnimationBlocking(bool bBlocking) const;
 	void HandleSuccessfulParry(AActor* Opponent);
+
+	// Damage causers can be a weapon actor; resolve it to the character that swung it
+	static AActor* ResolveAttacker(AActor* DamageCauser);
 
 public:	
 	UFUNCTION(BlueprintCallable, Category = "Defense")
@@ -122,4 +134,9 @@ public:
 	void CancelDefense();
 
 	bool Check(AActor* Opponent);
+
+	UFUNCTION(BlueprintPure, Category = "Defense")
+	bool WasLastHitDefended() const { return bLastHitDefended; }
+
+	void ResetLastHitDefended() { bLastHitDefended = false; }
 };

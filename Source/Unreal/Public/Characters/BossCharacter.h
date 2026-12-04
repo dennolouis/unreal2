@@ -99,6 +99,8 @@ public:
 
 	virtual float GetMeleeRange() override;
 
+	virtual void OnParried(AActor* Parrier) override;
+
 	UFUNCTION()
 	void HandlePlayerDeath();
 
