@@ -41,6 +41,9 @@ class UNREAL_API UBlockComponent : public UActorComponent
 	UPROPERTY(EditAnywhere, Category = "Parry")
 	UAnimMontage* ParryAnimMontage{ nullptr };
 
+	UPROPERTY(EditAnywhere, Category = "Parry|Counter")
+	TArray<UAnimMontage*> ParryCounterMontages;
+
 	UPROPERTY(EditAnywhere, Category = "Parry", meta = (ClampMin = "0.0"))
 	float ParryRecovery{ 0.75f };
 
@@ -100,6 +103,7 @@ protected:
 	void EnableParry();
 	bool CanOwnerPerformParry() const;
 	void SetAnimationBlocking(bool bBlocking) const;
+	void PlayParryCounter(AActor* Opponent);
 	void HandleSuccessfulParry(AActor* Opponent);
 
 	// Damage causers can be a weapon actor; resolve it to the character that swung it

@@ -10,6 +10,7 @@
 #include "GameFramework/Character.h"
 #include "Interfaces/Mainplayer.h"
 #include "Kismet/GameplayStatics.h"
+#include "Kismet/KismetMathLibrary.h"
 #include "Sound/SoundBase.h"
 #include "Particles/ParticleSystem.h"
 #include "NiagaraFunctionLibrary.h"
@@ -327,6 +328,48 @@ void UBlockComponent::SetAnimationBlocking(bool bBlocking) const
 	}
 }
 
+void UBlockComponent::PlayParryCounter(AActor* Opponent)
+{
+	AMainCharacter* CharacterRef = Cast<AMainCharacter>(GetOwner());
+	if (!CharacterRef)
+	{
+		return;
+	}
+
+	if (IsValid(Opponent) && Opponent != CharacterRef)
+	{
+		FVector DirectionToOpponent = Opponent->GetActorLocation() - CharacterRef->GetActorLocation();
+		DirectionToOpponent.Z = 0.0f;
+		if (!DirectionToOpponent.IsNearlyZero())
+		{
+			const FRotator FacingRotation = UKismetMathLibrary::MakeRotFromX(DirectionToOpponent);
+			CharacterRef->SetActorRotation(FRotator(0.0f, FacingRotation.Yaw, 0.0f));
+		}
+	}
+
+	if (ParryCounterMontages.IsEmpty())
+	{
+		return;
+	}
+
+	const int32 StartIndex = FMath::RandRange(0, ParryCounterMontages.Num() - 1);
+	for (int32 Offset = 0; Offset < ParryCounterMontages.Num(); ++Offset)
+	{
+		UAnimMontage* CounterMontage = ParryCounterMontages[(StartIndex + Offset) % ParryCounterMontages.Num()];
+		if (!IsValid(CounterMontage))
+		{
+			continue;
+		}
+
+		const float MontageDuration = CharacterRef->PlayAnimMontage(CounterMontage);
+
+		if (MontageDuration > 0.0f)
+		{
+			return;
+		}
+	}
+}
+
 AActor* UBlockComponent::ResolveAttacker(AActor* DamageCauser)
 {
 	if (!DamageCauser || DamageCauser->Implements<UFighter>())
@@ -355,6 +398,7 @@ void UBlockComponent::HandleSuccessfulParry(AActor* Opponent)
 	UE_LOG(LogTemp, Log, TEXT("[Parry] Successful parry against %s."), *GetNameSafe(Opponent));
 
 	OnSuccessfulParryDelegate.Broadcast(Opponent);
+	PlayParryCounter(Opponent);
 
 	if (Opponent && Opponent->Implements<UFighter>())
 	{
