@@ -175,6 +175,11 @@ void AMainCharacter::HandleDeath()
     // Mark as dead to prevent other animations (like hurt) from interrupting
     bIsDead = true;
 
+	if (BlockComp)
+	{
+		BlockComp->CancelDefense();
+	}
+
 	if (CombatComp)
 	{
 		CombatComp->EndAirAttackSuspension();
@@ -198,19 +203,27 @@ void AMainCharacter::EndLockOnWithActor(AActor* ActorRef)
 
 bool AMainCharacter::CanTakeDamage(AActor* Opponent)
 {
-	if (PlayerActionsComp->bIsRollActive) { return false; }
-
-	if (PlayerAnim && PlayerAnim->bIsBlocking)
+	if (BlockComp)
 	{
-		const bool bCanTakeDamage = BlockComp->Check(Opponent);
-		if (!bCanTakeDamage && CombatComp)
-		{
-			CombatComp->EndAirAttackSuspension();
-		}
-		return bCanTakeDamage;
+		BlockComp->ResetLastHitDefended();
 	}
 
-	return true;
+	if (PlayerActionsComp && PlayerActionsComp->bIsRollActive)
+	{
+		return false;
+	}
+
+	if (!BlockComp)
+	{
+		return true;
+	}
+
+	const bool bCanTakeDamage = BlockComp->Check(Opponent);
+	if (!bCanTakeDamage && CombatComp)
+	{
+		CombatComp->EndAirAttackSuspension();
+	}
+	return bCanTakeDamage;
 }
 
 void AMainCharacter::PlayHurtAnim(AActor* Attacker, TSubclassOf<class UCameraShakeBase> CameraShakeTemplate)

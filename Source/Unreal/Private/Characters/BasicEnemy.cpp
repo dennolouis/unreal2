@@ -222,6 +222,21 @@ void ABasicEnemy::StopSwordAttack()
 	}
 }
 
+void ABasicEnemy::OnParried(AActor* Parrier)
+{
+	StopSwordAttack();
+
+	if (HurtAnimMontages.Num() == 0)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[Parry] %s was parried by %s but has no HurtAnimMontages to stagger with."),
+			*GetName(), *GetNameSafe(Parrier));
+		return;
+	}
+
+	UE_LOG(LogTemp, Log, TEXT("[Parry] %s staggered by parry from %s."), *GetName(), *GetNameSafe(Parrier));
+	PlayHurtAnim();
+}
+
 void ABasicEnemy::PerformSpecialAttack_Implementation()
 {
 	UE_LOG(LogTemp, Warning, TEXT("[%s] Performing default special attack."), *GetName());

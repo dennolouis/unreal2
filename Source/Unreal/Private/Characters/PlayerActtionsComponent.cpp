@@ -2,6 +2,7 @@
 
 
 #include "Characters/PlayerActtionsComponent.h"
+#include "Combat/BlockComponent.h"
 #include "GameFramework/Character.h"
 #include "Interfaces/Mainplayer.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -219,6 +220,11 @@ void UPlayerActtionsComponent::Roll()
 	}
 
 	bIsRollActive = true;
+
+	if (MainCharacterRef && MainCharacterRef->BlockComp)
+	{
+		MainCharacterRef->BlockComp->CancelDefense();
+	}
 
 	OnRollDelegate.Broadcast(bCancelledAttack ? MainCharacterRef->AnimCancelStaminaCost : RollCost);
 
