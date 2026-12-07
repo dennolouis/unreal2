@@ -3,6 +3,10 @@
 #include "Animations/ParryWindowAnimNotifyState.h"
 #include "Combat/BlockComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Kismet/GameplayStatics.h"
+#include "NiagaraFunctionLibrary.h"
+#include "NiagaraSystem.h"
+#include "Sound/SoundBase.h"
 
 #if ENGINE_MAJOR_VERSION > 5 || (ENGINE_MAJOR_VERSION == 5 && ENGINE_MINOR_VERSION >= 8)
 void UParryWindowAnimNotifyState::NotifyBegin(
@@ -26,6 +30,26 @@ void UParryWindowAnimNotifyState::NotifyBegin(
 	if (!OwnerActor)
 	{
 		return;
+	}
+
+	if (UWorld* World = OwnerActor->GetWorld())
+	{
+		const FVector SpawnLocation = MeshComp->GetComponentLocation();
+		const FRotator SpawnRotation = MeshComp->GetComponentRotation();
+
+		if (IsValid(ParryWindowEffect))
+		{
+			UNiagaraFunctionLibrary::SpawnSystemAtLocation(
+				World,
+				ParryWindowEffect,
+				SpawnLocation,
+				SpawnRotation);
+		}
+
+		if (IsValid(ParryWindowSound))
+		{
+			UGameplayStatics::PlaySoundAtLocation(World, ParryWindowSound, SpawnLocation);
+		}
 	}
 
 	if (UBlockComponent* BlockComp = OwnerActor->FindComponentByClass<UBlockComponent>())
