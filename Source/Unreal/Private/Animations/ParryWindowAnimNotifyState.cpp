@@ -36,13 +36,15 @@ void UParryWindowAnimNotifyState::NotifyBegin(
 	{
 		const FVector SpawnLocation = MeshComp->GetComponentLocation();
 		const FRotator SpawnRotation = MeshComp->GetComponentRotation();
+		const FVector ParticleSpawnLocation =
+			SpawnLocation + SpawnRotation.RotateVector(ParticleSpawnOffset);
 
 		if (IsValid(ParryWindowEffect))
 		{
 			UNiagaraFunctionLibrary::SpawnSystemAtLocation(
 				World,
 				ParryWindowEffect,
-				SpawnLocation,
+				ParticleSpawnLocation,
 				SpawnRotation);
 		}
 

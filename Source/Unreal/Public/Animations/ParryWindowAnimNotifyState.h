@@ -19,6 +19,9 @@ public:
 	UNiagaraSystem* ParryWindowEffect = nullptr;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Parry Window")
+	FVector ParticleSpawnOffset = FVector::ZeroVector;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Parry Window")
 	USoundBase* ParryWindowSound = nullptr;
 
 #if ENGINE_MAJOR_VERSION > 5 || (ENGINE_MAJOR_VERSION == 5 && ENGINE_MINOR_VERSION >= 8)
