@@ -19,7 +19,15 @@ AEnemyProjectile::AEnemyProjectile()
 void AEnemyProjectile::BeginPlay()
 {
 	Super::BeginPlay();
-	
+
+	if (UProjectileMovementComponent* MovementComp{ FindComponentByClass<UProjectileMovementComponent>() })
+	{
+		MovementComp->OnProjectileStop.AddDynamic(this, &AEnemyProjectile::HandleProjectileStop);
+	}
+	else
+	{
+		UE_LOG(LogTemp, Warning, TEXT("EnemyProjectile %s has no ProjectileMovementComponent; wall impact disabled"), *GetName());
+	}
 }
 
 // Called every frame
@@ -33,7 +41,9 @@ void AEnemyProjectile::HandleBeginOverLapEvent(AActor* OtherActor)
 {
 	APawn* PawnRef{ Cast<APawn>(OtherActor) };
 
-	if (!PawnRef || !PawnRef->IsPlayerControlled()) { return; }
+	if (bHasImpacted || !PawnRef || !PawnRef->IsPlayerControlled()) { return; }
+
+	bHasImpacted = true;
 
 	FindComponentByClass<UParticleSystemComponent>()
 		->SetTemplate(HitTemplate);
@@ -66,5 +76,35 @@ void AEnemyProjectile::HandleBeginOverLapEvent(AActor* OtherActor)
 void AEnemyProjectile::DestroyProjectile()
 {
 	Destroy();
+}
+
+void AEnemyProjectile::HandleProjectileStop(const FHitResult& ImpactResult)
+{
+	if (bHasImpacted) { return; }
+
+	bHasImpacted = true;
+
+	const AActor* HitActor{ ImpactResult.GetActor() };
+	UE_LOG(LogTemp, Log, TEXT("EnemyProjectile %s hit wall %s"),
+		*GetName(), HitActor ? *HitActor->GetName() : TEXT("None"));
+
+	if (UParticleSystemComponent* ParticleComp{ FindComponentByClass<UParticleSystemComponent>() })
+	{
+		ParticleComp->SetTemplate(HitTemplate);
+	}
+
+	if (USphereComponent* SphereComp{ FindComponentByClass<USphereComponent>() })
+	{
+		SphereComp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	}
+
+	FTimerHandle DeathTimerHandle{};
+
+	GetWorldTimerManager().SetTimer(
+		DeathTimerHandle,
+		this,
+		&AEnemyProjectile::DestroyProjectile,
+		0.5f
+	);
 }
 

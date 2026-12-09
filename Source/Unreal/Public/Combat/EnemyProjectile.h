@@ -17,6 +17,8 @@ class UNREAL_API AEnemyProjectile : public AActor
 	UPROPERTY(EditAnywhere)
 	float Damage{ 10.0f };
 	
+	bool bHasImpacted{ false };
+
 public:	
 	// Sets default values for this actor's properties
 	AEnemyProjectile();
@@ -34,5 +36,8 @@ public:
 
 	UFUNCTION()
 	void DestroyProjectile();
+
+	UFUNCTION()
+	void HandleProjectileStop(const FHitResult& ImpactResult);
 
 };
