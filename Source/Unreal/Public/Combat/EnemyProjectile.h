@@ -6,6 +6,8 @@
 #include "GameFramework/Actor.h"
 #include "EnemyProjectile.generated.h"
 
+class UParticleSystem;
+
 UCLASS()
 class UNREAL_API AEnemyProjectile : public AActor
 {

@@ -11,6 +11,7 @@
 #include "Combat/CombatComponent.h"
 #include "Camera/CameraComponent.h"
 #include <Kismet/GameplayStatics.h>
+#include "CascadeFunctionLibrary.h"
 
 
 // Sets default values for this component's properties
@@ -172,7 +173,7 @@ void UPlayerActtionsComponent::Roll()
 					UGameplayStatics::PlaySoundAtLocation(GetWorld(), TeleportSound, EndLocation);
 				}
 
-				UGameplayStatics::SpawnEmitterAtLocation(
+				UCascadeFunctionLibrary::SpawnEmitterAtLocation(
 					GetWorld(),
 					ChainRollEffect,
 					EndLocation,

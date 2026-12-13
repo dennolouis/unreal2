@@ -11,6 +11,7 @@
 #include "TimerManager.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Kismet/GameplayStatics.h"
+#include "CascadeFunctionLibrary.h"
 #include "Sound/SoundCue.h"
 #include "Characters/PlayerActtionsComponent.h"
 
@@ -516,7 +517,7 @@ void UCombatComponent::ExecuteTeleportSpecialAttack()
     {
         if (UParticleSystem* FX = ActionsComp->GetChainRollEffect())
         {
-            UGameplayStatics::SpawnEmitterAtLocation(
+            UCascadeFunctionLibrary::SpawnEmitterAtLocation(
                 GetWorld(),
                 FX,
                 TeleLoc,

@@ -10,6 +10,7 @@
 #include "GameFramework/Character.h"
 #include "Interfaces/Mainplayer.h"
 #include "Kismet/GameplayStatics.h"
+#include "CascadeFunctionLibrary.h"
 #include "Kismet/KismetMathLibrary.h"
 #include "Sound/SoundBase.h"
 #include "Particles/ParticleSystem.h"
@@ -439,7 +440,7 @@ void UBlockComponent::HandleSuccessfulParry(AActor* Opponent)
 
 		if (IsValid(SuccessfulParryEffect))
 		{
-			UGameplayStatics::SpawnEmitterAtLocation(
+			UCascadeFunctionLibrary::SpawnEmitterAtLocation(
 				World,
 				SuccessfulParryEffect,
 				SpawnLocation,

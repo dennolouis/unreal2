@@ -6,6 +6,8 @@
 #include "Components/ActorComponent.h"
 #include "PlayerActtionsComponent.generated.h"
 
+class UParticleSystem;
+
 DECLARE_DYNAMIC_MULTICAST_SPARSE_DELEGATE_OneParam(
 	FOnSprintSignature,
 	UPlayerActtionsComponent, OnSprintDelegate,

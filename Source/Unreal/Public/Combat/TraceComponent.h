@@ -8,6 +8,8 @@
 #include "Combat/EAttackType.h"
 #include "TraceComponent.generated.h"
 
+class UParticleSystem;
+
 DECLARE_DYNAMIC_MULTICAST_SPARSE_DELEGATE(
 	FOnSuccessfulTraceHitSignature,
 	UTraceComponent, OnSuccessfulTraceHitDelegate

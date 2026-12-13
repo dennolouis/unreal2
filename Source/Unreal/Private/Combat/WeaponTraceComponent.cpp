@@ -2,6 +2,7 @@
 #include "GameFramework/Actor.h"
 #include "Components/BoxComponent.h"
 #include "Kismet/GameplayStatics.h"
+#include "CascadeFunctionLibrary.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "GameFramework/DamageType.h" // Include for damage handling
 #include "Engine/DamageEvents.h"
@@ -96,7 +97,7 @@ void UWeaponTraceComponent::HandleTrace()
 
         if (HitParticleTemplate)
         {
-            UGameplayStatics::SpawnEmitterAtLocation(GetWorld(), HitParticleTemplate, Hit.ImpactPoint);
+            UCascadeFunctionLibrary::SpawnEmitterAtLocation(GetWorld(), HitParticleTemplate, Hit.ImpactPoint);
         }
 
         OnSuccessfulHitDelegate.Broadcast();

@@ -4,6 +4,8 @@
 #include "Components/ActorComponent.h"
 #include "WeaponTraceComponent.generated.h"
 
+class UParticleSystem;
+
 DECLARE_DYNAMIC_MULTICAST_SPARSE_DELEGATE(
     FOnSuccessfulHitSignature,
     UWeaponTraceComponent, OnSuccessfulHitDelegate
