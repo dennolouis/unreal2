@@ -9,6 +9,8 @@ class USpringArmComponent;
 class UCameraComponent;
 class UCameraShakeBase;
 class SCinematicLetterbox;
+class UUserWidget;
+class ULockOnComponent;
 
 /** One cinematic camera move. Offsets are relative to wherever the camera currently is. */
 USTRUCT(BlueprintType)
@@ -86,6 +88,39 @@ struct UNREAL_API FCinematicCameraShot
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Letterbox")
 	float LetterboxBlendOutTime = 0.35f;
 
+	// HUD
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HUD")
+	bool bHideHUD = true;
+
+	// Slow motion
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Slow Motion")
+	bool bEnableSlowMotion = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Slow Motion")
+	float SlowMotionScale = 0.3f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Slow Motion")
+	float SlowMotionStartTime = 0.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Slow Motion")
+	float SlowMotionLength = 0.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Slow Motion")
+	float SlowMotionBlendInTime = 0.1f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Slow Motion")
+	float SlowMotionBlendOutTime = 0.25f;
+
+	// Look at
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Look At")
+	bool bLookAtLockOnTarget = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Look At")
+	float LookAtBias = 0.5f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Look At")
+	float LookAtHeightOffset = 0.0f;
+
 	// Effects
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Effects")
 	TSubclassOf<UCameraShakeBase> StartCameraShake;
@@ -123,6 +158,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Cinematic Camera")
 	int32 LetterboxZOrder = 50;
 
+	/** Viewport widgets of these classes (and subclasses) stay visible when a shot hides the HUD. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Cinematic Camera")
+	TArray<TSubclassOf<UUserWidget>> HUDWidgetsToKeep;
+
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
 protected:
@@ -143,8 +182,14 @@ private:
 	bool ResolveCamera();
 	float EaseAlpha(float Alpha) const;
 	void TickShot(float DeltaTime);
-	void TickLetterbox(float DeltaTime);
-	void ApplyDelta(const FCameraDelta& NewDelta);
+	void TickLetterbox(float RealDeltaTime);
+	void TickSlowMotion(float RealDeltaTime);
+	void TickHUD(float RealDeltaTime);
+	void ApplyDelta(const FCameraDelta& NewDelta, float LookWeight);
+	bool ComputeLookAt(const FRotator& BaseRelativeRotation, FRotator& OutRotationDelta, FVector& OutOffsetDelta);
+	void HideHUDWidgets();
+	void RestoreHUD();
+	void RestoreTimeDilation();
 	void ApplyCameraFlags();
 	void RestoreCameraFlags();
 	void UpdateDepthOfField(float Weight);
@@ -169,7 +214,10 @@ private:
 	FCameraDelta ShotDelta;     // full-strength delta of the active shot
 	FCameraDelta FromDelta;     // delta already applied when the shot started (blend-in starts here)
 	FCameraDelta StopFromDelta; // delta applied when the shot was stopped (blend-out starts here)
-	FCameraDelta AppliedDelta;  // delta currently on the camera
+	FCameraDelta AppliedDelta;  // delta currently on the camera (excluding look-at)
+	FRotator AppliedLookRotation = FRotator::ZeroRotator; // look-at part of the rotation currently on the camera
+	FVector AppliedLookOffset = FVector::ZeroVector;      // look-at part of the target offset currently on the camera
+	TWeakObjectPtr<ULockOnComponent> LockOn;
 	float ShotElapsed = 0.0f;
 	float ShotDuration = 0.0f;
 	float StopAlpha = 0.0f;
@@ -207,4 +255,19 @@ private:
 	float LetterboxHeight = 0.0f;
 	float LetterboxInTime = 0.25f;
 	float LetterboxOutTime = 0.35f;
+
+	// HUD fade (uses the shot's letterbox in/out times)
+	TMap<TWeakObjectPtr<UUserWidget>, float> HiddenWidgets; // widget -> its opacity before the fade
+	bool bHUDForShot = false;
+	float HUDProgress = 0.0f;
+	float HUDInTime = 0.25f;
+	float HUDOutTime = 0.35f;
+
+	// Slow motion (global time dilation)
+	bool bTimeDilationSaved = false;
+	float SavedGlobalTimeDilation = 1.0f;
+	float SlowWeight = 0.0f;
+	float SlowScale = 1.0f;
+	float SlowInTime = 0.1f;
+	float SlowOutTime = 0.25f;
 };

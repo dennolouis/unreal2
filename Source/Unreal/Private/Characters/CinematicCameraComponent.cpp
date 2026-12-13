@@ -1,5 +1,9 @@
 #include "Characters/CinematicCameraComponent.h"
 #include "UI/SCinematicLetterbox.h"
+#include "Combat/LockOnComponent.h"
+#include "Blueprint/UserWidget.h"
+#include "Blueprint/WidgetBlueprintLibrary.h"
+#include "Kismet/GameplayStatics.h"
 #include "Camera/CameraComponent.h"
 #include "Camera/CameraShakeBase.h"
 #include "Engine/GameViewportClient.h"
@@ -47,6 +51,9 @@ void UCinematicCameraComponent::EndPlay(const EEndPlayReason::Type EndPlayReason
 		FinishShot();
 	}
 	HideLetterbox();
+	RestoreHUD();
+	// Never leave the world in slow motion (death, level change or quitting PIE mid-shot).
+	RestoreTimeDilation();
 	Super::EndPlay(EndPlayReason);
 }
 
@@ -118,6 +125,21 @@ void UCinematicCameraComponent::StartShot(const FCinematicCameraShot& Shot, floa
 		}
 	}
 
+	bHUDForShot = Shot.bHideHUD && IsLocalPlayerCamera();
+	if (bHUDForShot)
+	{
+		HUDInTime = Shot.LetterboxBlendInTime;
+		HUDOutTime = Shot.LetterboxBlendOutTime;
+		HideHUDWidgets();
+	}
+
+	if (Shot.bEnableSlowMotion)
+	{
+		SlowScale = FMath::Clamp(Shot.SlowMotionScale, 0.05f, 1.0f);
+		SlowInTime = Shot.SlowMotionBlendInTime;
+		SlowOutTime = Shot.SlowMotionBlendOutTime;
+	}
+
 	if (Shot.StartCameraShake)
 	{
 		if (const APawn* Pawn = Cast<APawn>(GetOwner()))
@@ -157,8 +179,15 @@ void UCinematicCameraComponent::TickComponent(float DeltaTime, ELevelTick TickTy
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 
+	// The camera move follows game time so it stays in sync with the animation. Bars, HUD and slow-motion blends use
+	// real time so slow-motion and hit-stop don't slow them down.
+	const UWorld* World = GetWorld();
+	const float RealDeltaTime = World ? World->DeltaRealTimeSeconds : DeltaTime;
+
 	TickShot(DeltaTime);
-	TickLetterbox(DeltaTime);
+	TickSlowMotion(RealDeltaTime);
+	TickLetterbox(RealDeltaTime);
+	TickHUD(RealDeltaTime);
 	UpdateTickEnabled();
 }
 
@@ -213,7 +242,7 @@ void UCinematicCameraComponent::TickShot(float DeltaTime)
 		Weight = StopFromWeight * Alpha;
 	}
 
-	ApplyDelta(Target);
+	ApplyDelta(Target, ActiveShot.bLookAtLockOnTarget ? Weight : 0.0f);
 	ShotWeight = Weight;
 	UpdateDepthOfField(Weight);
 
@@ -223,7 +252,7 @@ void UCinematicCameraComponent::TickShot(float DeltaTime)
 	}
 }
 
-void UCinematicCameraComponent::ApplyDelta(const FCameraDelta& NewDelta)
+void UCinematicCameraComponent::ApplyDelta(const FCameraDelta& NewDelta, float LookWeight)
 {
 	// Each value is "base + our delta". If the value still equals what we wrote last frame, the base is that minus our
 	// old delta; if another component (lock-on, framing, FOV changes) wrote it since, their value is the new base.
@@ -232,10 +261,32 @@ void UCinematicCameraComponent::ApplyDelta(const FCameraDelta& NewDelta)
 		FVector BaseOffset = SpringArm->TargetOffset;
 		if (bHasWritten && BaseOffset.Equals(LastTargetOffset, 0.01))
 		{
-			BaseOffset -= AppliedDelta.TargetOffset;
+			BaseOffset -= AppliedDelta.TargetOffset + AppliedLookOffset;
 		}
-		SpringArm->TargetOffset = BaseOffset + NewDelta.TargetOffset;
+
+		FRotator BaseRot = SpringArm->GetRelativeRotation();
+		if (bHasWritten && BaseRot.Equals(LastRotation, 0.01f))
+		{
+			BaseRot -= AppliedDelta.Rotation + AppliedLookRotation;
+		}
+
+		// Look-at is computed against the base rotation every frame so it tracks the target as it moves.
+		FRotator LookRotation = FRotator::ZeroRotator;
+		FVector LookOffset = FVector::ZeroVector;
+		if (LookWeight > 0.0f && ComputeLookAt(BaseRot, LookRotation, LookOffset))
+		{
+			LookRotation *= LookWeight;
+			LookOffset *= LookWeight;
+		}
+		else
+		{
+			LookRotation = FRotator::ZeroRotator;
+			LookOffset = FVector::ZeroVector;
+		}
+
+		SpringArm->TargetOffset = BaseOffset + NewDelta.TargetOffset + LookOffset;
 		LastTargetOffset = SpringArm->TargetOffset;
+		AppliedLookOffset = LookOffset;
 
 		float BaseArm = SpringArm->TargetArmLength;
 		if (bHasWritten && FMath::IsNearlyEqual(BaseArm, LastArmLength, 0.01f))
@@ -245,13 +296,9 @@ void UCinematicCameraComponent::ApplyDelta(const FCameraDelta& NewDelta)
 		SpringArm->TargetArmLength = BaseArm + NewDelta.ArmLength;
 		LastArmLength = SpringArm->TargetArmLength;
 
-		FRotator BaseRot = SpringArm->GetRelativeRotation();
-		if (bHasWritten && BaseRot.Equals(LastRotation, 0.01f))
-		{
-			BaseRot -= AppliedDelta.Rotation;
-		}
-		SpringArm->SetRelativeRotation(BaseRot + NewDelta.Rotation);
+		SpringArm->SetRelativeRotation(BaseRot + NewDelta.Rotation + LookRotation);
 		LastRotation = SpringArm->GetRelativeRotation();
+		AppliedLookRotation = LookRotation;
 	}
 
 	if (Camera)
@@ -340,7 +387,7 @@ void UCinematicCameraComponent::RestoreDepthOfField()
 
 void UCinematicCameraComponent::FinishShot()
 {
-	ApplyDelta(FCameraDelta());
+	ApplyDelta(FCameraDelta(), 0.0f);
 	RestoreCameraFlags();
 	RestoreDepthOfField();
 
@@ -349,13 +396,53 @@ void UCinematicCameraComponent::FinishShot()
 	ActiveSource = nullptr;
 	ShotWeight = 0.0f;
 	AppliedDelta = FCameraDelta();
+	AppliedLookRotation = FRotator::ZeroRotator;
+	AppliedLookOffset = FVector::ZeroVector;
 	bHasWritten = false;
+	// Letterbox, HUD and slow motion keep ticking until they have blended back out.
 	UpdateTickEnabled();
+}
+
+bool UCinematicCameraComponent::ComputeLookAt(const FRotator& BaseRelativeRotation, FRotator& OutRotationDelta, FVector& OutOffsetDelta)
+{
+	AActor* Owner = GetOwner();
+	if (!Owner || !SpringArm || SpringArm->bUsePawnControlRotation) return false;
+
+	if (!LockOn.IsValid())
+	{
+		LockOn = Owner->FindComponentByClass<ULockOnComponent>();
+	}
+	if (!LockOn.IsValid()) return false;
+
+	const AActor* Target = LockOn->GetCurrentTargetActor();
+	if (!IsValid(Target)) return false;
+
+	const FVector PlayerLocation = Owner->GetActorLocation();
+	const FVector AimPoint = Target->GetActorLocation() + FVector(0.0f, 0.0f, ActiveShot.LookAtHeightOffset);
+	const FVector ToTarget = AimPoint - PlayerLocation;
+	if (ToTarget.IsNearlyZero()) return false;
+
+	// Point the arm from the player toward the enemy: the camera sits behind the player looking at the fight.
+	const FQuat DesiredWorld = ToTarget.Rotation().Quaternion();
+	FRotator DesiredRelative = DesiredWorld.Rotator();
+	if (!SpringArm->IsUsingAbsoluteRotation())
+	{
+		const USceneComponent* Parent = SpringArm->GetAttachParent();
+		const FQuat ParentQuat = Parent ? Parent->GetSocketQuaternion(SpringArm->GetAttachSocketName()) : FQuat::Identity;
+		DesiredRelative = (ParentQuat.Inverse() * DesiredWorld).Rotator();
+	}
+
+	OutRotationDelta = (DesiredRelative - BaseRelativeRotation).GetNormalized();
+	OutRotationDelta.Roll = 0.0f;
+
+	// Move the arm's pivot from the player toward the enemy so both stay in frame (TargetOffset is in world space).
+	OutOffsetDelta = ToTarget * FMath::Clamp(ActiveShot.LookAtBias, 0.0f, 1.0f);
+	return true;
 }
 
 void UCinematicCameraComponent::UpdateTickEnabled()
 {
-	const bool bNeedsTick = bShotRunning || LetterboxWidget.IsValid();
+	const bool bNeedsTick = bShotRunning || LetterboxWidget.IsValid() || HiddenWidgets.Num() > 0 || bTimeDilationSaved;
 	if (IsComponentTickEnabled() != bNeedsTick)
 	{
 		SetComponentTickEnabled(bNeedsTick);
@@ -418,4 +505,135 @@ void UCinematicCameraComponent::HideLetterbox()
 	}
 	LetterboxWidget.Reset();
 	LetterboxProgress = 0.0f;
+}
+
+// ---------------- Slow motion ----------------
+
+void UCinematicCameraComponent::TickSlowMotion(float RealDeltaTime)
+{
+	UWorld* World = GetWorld();
+	if (!World) return;
+
+	bool bWanted = false;
+	if (bShotRunning && !bShotStopping && ActiveShot.bEnableSlowMotion)
+	{
+		const float Start = ActiveShot.SlowMotionStartTime;
+		const float Length = ActiveShot.SlowMotionLength;
+		bWanted = ShotElapsed >= Start && (Length <= 0.0f || ShotElapsed < Start + Length);
+	}
+
+	if (!bWanted && !bTimeDilationSaved) return;
+
+	if (bWanted)
+	{
+		SlowWeight = SlowInTime > MinBlendTime ? FMath::Min(1.0f, SlowWeight + RealDeltaTime / SlowInTime) : 1.0f;
+	}
+	else
+	{
+		SlowWeight = SlowOutTime > MinBlendTime ? FMath::Max(0.0f, SlowWeight - RealDeltaTime / SlowOutTime) : 0.0f;
+	}
+
+	if (SlowWeight > 0.0f)
+	{
+		if (!bTimeDilationSaved)
+		{
+			SavedGlobalTimeDilation = UGameplayStatics::GetGlobalTimeDilation(World);
+			bTimeDilationSaved = true;
+		}
+		const float Eased = static_cast<float>(UKismetMathLibrary::Ease(0.0, 1.0, SlowWeight, EEasingFunc::EaseInOut, 2.0));
+		UGameplayStatics::SetGlobalTimeDilation(World, SavedGlobalTimeDilation * FMath::Lerp(1.0f, SlowScale, Eased));
+	}
+	else
+	{
+		RestoreTimeDilation();
+	}
+}
+
+void UCinematicCameraComponent::RestoreTimeDilation()
+{
+	if (bTimeDilationSaved)
+	{
+		if (UWorld* World = GetWorld())
+		{
+			UGameplayStatics::SetGlobalTimeDilation(World, SavedGlobalTimeDilation);
+		}
+	}
+	bTimeDilationSaved = false;
+	SlowWeight = 0.0f;
+}
+
+// ---------------- HUD ----------------
+
+void UCinematicCameraComponent::HideHUDWidgets()
+{
+	UWorld* World = GetWorld();
+	if (!World) return;
+
+	TArray<UUserWidget*> Widgets;
+	UWidgetBlueprintLibrary::GetAllWidgetsOfClass(World, Widgets, UUserWidget::StaticClass(), /*TopLevelOnly*/ true);
+
+	for (UUserWidget* Widget : Widgets)
+	{
+		if (!IsValid(Widget) || !Widget->IsInViewport() || HiddenWidgets.Contains(Widget)) continue;
+
+		bool bKeep = false;
+		for (const TSubclassOf<UUserWidget>& KeepClass : HUDWidgetsToKeep)
+		{
+			if (KeepClass && Widget->IsA(KeepClass))
+			{
+				bKeep = true;
+				break;
+			}
+		}
+		if (!bKeep)
+		{
+			HiddenWidgets.Add(Widget, Widget->GetRenderOpacity());
+		}
+	}
+}
+
+void UCinematicCameraComponent::TickHUD(float RealDeltaTime)
+{
+	if (HiddenWidgets.Num() == 0) return;
+
+	const bool bWanted = bShotRunning && !bShotStopping && bHUDForShot;
+	if (bWanted)
+	{
+		HUDProgress = HUDInTime > MinBlendTime ? FMath::Min(1.0f, HUDProgress + RealDeltaTime / HUDInTime) : 1.0f;
+	}
+	else
+	{
+		HUDProgress = HUDOutTime > MinBlendTime ? FMath::Max(0.0f, HUDProgress - RealDeltaTime / HUDOutTime) : 0.0f;
+	}
+
+	if (!bWanted && HUDProgress <= 0.0f)
+	{
+		RestoreHUD();
+		return;
+	}
+
+	const float Fade = static_cast<float>(UKismetMathLibrary::Ease(0.0, 1.0, HUDProgress, EEasingFunc::EaseInOut, 2.0));
+	for (auto It = HiddenWidgets.CreateIterator(); It; ++It)
+	{
+		UUserWidget* Widget = It.Key().Get();
+		if (!Widget)
+		{
+			It.RemoveCurrent();
+			continue;
+		}
+		Widget->SetRenderOpacity(It.Value() * (1.0f - Fade));
+	}
+}
+
+void UCinematicCameraComponent::RestoreHUD()
+{
+	for (const TPair<TWeakObjectPtr<UUserWidget>, float>& Pair : HiddenWidgets)
+	{
+		if (UUserWidget* Widget = Pair.Key.Get())
+		{
+			Widget->SetRenderOpacity(Pair.Value);
+		}
+	}
+	HiddenWidgets.Empty();
+	HUDProgress = 0.0f;
 }

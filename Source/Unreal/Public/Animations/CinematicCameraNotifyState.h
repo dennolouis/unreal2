@@ -118,6 +118,55 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Cinematic Camera|Letterbox", meta = (EditCondition = "bEnableLetterbox", ClampMin = 0.0))
 	float LetterboxBlendOutTime = 0.35f;
 
+	// ---------------- HUD ----------------
+
+	/** Fade out the on-screen HUD (viewport widgets) during the shot, in sync with the letterbox timing. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Cinematic Camera|HUD")
+	bool bHideHUD = true;
+
+	// ---------------- Slow Motion ----------------
+
+	/** Slow the whole game down during the shot (global time dilation; stacks with hit-stop). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Cinematic Camera|Slow Motion")
+	bool bEnableSlowMotion = false;
+
+	/** Game speed at full slow motion (1 = normal). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Cinematic Camera|Slow Motion", meta = (EditCondition = "bEnableSlowMotion", ClampMin = 0.05, ClampMax = 1.0))
+	float SlowMotionScale = 0.3f;
+
+	/** Seconds into the notify before slow motion starts (e.g. line it up with the impact frame). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Cinematic Camera|Slow Motion", meta = (EditCondition = "bEnableSlowMotion", ClampMin = 0.0))
+	float SlowMotionStartTime = 0.0f;
+
+	/** Seconds of animation time slow motion lasts. 0 = until the notify ends. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Cinematic Camera|Slow Motion", meta = (EditCondition = "bEnableSlowMotion", ClampMin = 0.0))
+	float SlowMotionLength = 0.0f;
+
+	/** Real-time seconds to ease into slow motion. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Cinematic Camera|Slow Motion", meta = (EditCondition = "bEnableSlowMotion", ClampMin = 0.0))
+	float SlowMotionBlendInTime = 0.1f;
+
+	/** Real-time seconds to ease back to normal speed. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Cinematic Camera|Slow Motion", meta = (EditCondition = "bEnableSlowMotion", ClampMin = 0.0))
+	float SlowMotionBlendOutTime = 0.25f;
+
+	// ---------------- Look At ----------------
+
+	/**
+	 * Aim the camera from the player toward the current lock-on target, so both are framed (great for finishers).
+	 * Needs Freeze Camera Rotation on. Does nothing when not locked on.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Cinematic Camera|Look At")
+	bool bLookAtLockOnTarget = false;
+
+	/** Where the camera centres: 0 = on the player, 0.5 = halfway, 1 = on the enemy. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Cinematic Camera|Look At", meta = (EditCondition = "bLookAtLockOnTarget", ClampMin = 0.0, ClampMax = 1.0))
+	float LookAtBias = 0.5f;
+
+	/** Raise or lower the point the camera aims at on the enemy (e.g. aim at the chest instead of the feet/centre). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Cinematic Camera|Look At", meta = (EditCondition = "bLookAtLockOnTarget"))
+	float LookAtHeightOffset = 0.0f;
+
 	// ---------------- Effects ----------------
 
 	/** Optional camera shake played when the shot starts. */

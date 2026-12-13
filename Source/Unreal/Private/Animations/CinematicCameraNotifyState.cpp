@@ -101,6 +101,19 @@ FCinematicCameraShot UCinematicCameraNotifyState::MakeShot(float TotalDuration) 
 	Shot.LetterboxBlendInTime = LetterboxBlendInTime;
 	Shot.LetterboxBlendOutTime = LetterboxBlendOutTime;
 
+	Shot.bHideHUD = bHideHUD;
+
+	Shot.bEnableSlowMotion = bEnableSlowMotion;
+	Shot.SlowMotionScale = SlowMotionScale;
+	Shot.SlowMotionStartTime = SlowMotionStartTime;
+	Shot.SlowMotionLength = SlowMotionLength;
+	Shot.SlowMotionBlendInTime = SlowMotionBlendInTime;
+	Shot.SlowMotionBlendOutTime = SlowMotionBlendOutTime;
+
+	Shot.bLookAtLockOnTarget = bLookAtLockOnTarget;
+	Shot.LookAtBias = LookAtBias;
+	Shot.LookAtHeightOffset = LookAtHeightOffset;
+
 	Shot.StartCameraShake = StartCameraShake;
 	return Shot;
 }
