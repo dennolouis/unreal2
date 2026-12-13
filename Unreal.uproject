@@ -1,6 +1,6 @@
 {
 	"FileVersion": 3,
-	"EngineAssociation": "5.8",
+	"EngineAssociation": "5.9",
 	"Category": "",
 	"Description": "",
 	"Modules": [
@@ -42,11 +42,15 @@
 		},
 		{
 			"Name": "Aura",
-			"Enabled": true,
+			"Enabled": false,
 			"SupportedTargetPlatforms": [
 				"Win64",
 				"Mac"
 			]
+		},
+		{
+			"Name": "Terminal",
+			"Enabled": true
 		}
 	]
 }

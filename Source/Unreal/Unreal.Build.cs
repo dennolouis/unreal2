@@ -8,7 +8,7 @@ public class Unreal : ModuleRules
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 	
-		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "AIModule", "AnimGraphRuntime", "Niagara", "StateTreeModule", "GameplayStateTreeModule", "UMG", "SlateCore" });
+		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "AIModule", "AnimGraphRuntime", "Niagara", "StateTreeModule", "GameplayStateTreeModule", "UMG", "SlateCore", "CascadeRuntime" });
 
 		PrivateDependencyModuleNames.AddRange(new string[] {  });
 
