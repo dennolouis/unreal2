@@ -137,6 +137,11 @@ void AMainCharacter::OnMovementModeChanged(EMovementMode PreviousMovementMode, u
 	if (GetCharacterMovement() && GetCharacterMovement()->MovementMode != MOVE_Falling && CombatComp)
 	{
 		CombatComp->EndAirAttackSuspension();
+
+		if (PreviousMovementMode == MOVE_Falling)
+		{
+			CombatComp->HandleLanded(); // air dive shockwave
+		}
 	}
 }
 

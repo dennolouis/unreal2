@@ -14,6 +14,12 @@
 #include "CascadeFunctionLibrary.h"
 #include "Sound/SoundCue.h"
 #include "Characters/PlayerActtionsComponent.h"
+#include "Interfaces/Fighter.h"
+#include "NiagaraFunctionLibrary.h"
+#include "NiagaraSystem.h"
+#include "Camera/CameraShakeBase.h"
+#include "Engine/OverlapResult.h"
+#include "Engine/DamageEvents.h"
 
 // Sets default values for this component's properties
 UCombatComponent::UCombatComponent()
@@ -54,6 +60,7 @@ void UCombatComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 			this, &UCombatComponent::HandleAirAttackMontageEnded);
 	}
 
+	CancelAirDive();
 	EndAirAttackSuspension();
 	Super::EndPlay(EndPlayReason);
 }
@@ -143,6 +150,40 @@ void UCombatComponent::ApplySmoothRotationTowardsInput(float DeltaTime)
 void UCombatComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+
+	if (AirDiveState == EAirDiveState::Windup || AirDiveState == EAirDiveState::Diving)
+	{
+		UCharacterMovementComponent* Movement{ CharacterRef ? CharacterRef->GetCharacterMovement() : nullptr };
+		UAnimInstance* AnimInstance{ CharacterRef && CharacterRef->GetMesh() ? CharacterRef->GetMesh()->GetAnimInstance() : nullptr };
+		UAnimMontage* Active{ AnimInstance ? AnimInstance->GetCurrentActiveMontage() : nullptr };
+
+		// Something else took over the character (e.g. a hurt reaction): drop the dive.
+		if (!Movement || (Active && !IsAirDiveMontage(Active)))
+		{
+			UE_LOG(LogTemp, Log, TEXT("[AirDive] Interrupted by %s."), *GetNameSafe(Active));
+			CancelAirDive();
+		}
+		else if (AirDiveState == EAirDiveState::Windup)
+		{
+			Movement->Velocity = FVector::ZeroVector; // hang in the air
+		}
+		else
+		{
+			Movement->Velocity = AirDiveDirection * AirDiveSpeed; // fixed path: no air control, no gravity
+
+			if (AirDiveLoopMontage && !AnimInstance->Montage_IsPlaying(AirDiveLoopMontage))
+			{
+				CharacterRef->PlayAnimMontage(AirDiveLoopMontage);
+			}
+
+			if (GetWorld()->GetTimeSeconds() - AirDiveStartTime > AirDiveMaxTime)
+			{
+				UE_LOG(LogTemp, Log, TEXT("[AirDive] No ground within %.1fs, cancelling."), AirDiveMaxTime);
+				CancelAirDive();
+			}
+		}
+		return;
+	}
 
 	// Apply smooth rotation during attacks
 	if (IsAttacking())
@@ -236,6 +277,15 @@ void UCombatComponent::TryComboAttack()
 
 void UCombatComponent::HeavyAttack()
 {
+	if (!CharacterRef) { return; }
+
+	// Airborne heavy = air dive.
+	if (AirDiveLoopMontage && CharacterRef->GetCharacterMovement() && CharacterRef->GetCharacterMovement()->IsFalling())
+	{
+		StartAirDive();
+		return;
+	}
+
 	if (CharacterRef->Implements<UMainplayer>())
 	{
 		IMainplayer* IPlayerRef{ Cast<IMainplayer>(CharacterRef) };
@@ -586,3 +636,239 @@ void UCombatComponent::StopAttackAnimation()
 	EndAirAttackSuspension();
 }
 
+
+
+// ---------------- Air dive ----------------
+
+// The dive drives velocity itself. Root-motion montages (e.g. the TwinKatana "_Root" anims) would zero the
+// horizontal speed while falling, so root motion is ignored from the windup until the landing.
+static void SetAirDiveRootMotionIgnored(ACharacter* Character, bool bIgnore)
+{
+	UAnimInstance* AnimInstance{ Character && Character->GetMesh() ? Character->GetMesh()->GetAnimInstance() : nullptr };
+	if (!AnimInstance) { return; }
+
+	const UAnimInstance* Defaults{ AnimInstance->GetClass()->GetDefaultObject<UAnimInstance>() };
+	AnimInstance->SetRootMotionMode(bIgnore ? ERootMotionMode::IgnoreRootMotion : Defaults->RootMotionMode.GetValue());
+}
+
+bool UCombatComponent::IsAirDiveMontage(const UAnimMontage* Montage) const
+{
+	return Montage && (Montage == AirDiveStartMontage || Montage == AirDiveLoopMontage || Montage == AirDiveLandMontage);
+}
+
+void UCombatComponent::StartAirDive()
+{
+	if (AirDiveState != EAirDiveState::None || !CharacterRef) { return; }
+
+	UCharacterMovementComponent* Movement{ CharacterRef->GetCharacterMovement() };
+	if (!Movement) { return; }
+
+	if (CharacterRef->Implements<UMainplayer>())
+	{
+		IMainplayer* IPlayerRef{ Cast<IMainplayer>(CharacterRef) };
+		if (IPlayerRef && !IPlayerRef->HasEnoughStamina(AirDiveStaminaCost))
+		{
+			return;
+		}
+	}
+
+	// A dive may cancel an air combo in progress.
+	EndAirAttackSuspension();
+	ComboCounter = 0;
+	bAttackInputBuffered = false;
+	bCanQueueNextAttack = false;
+
+	AirDiveSavedGravityScale = Movement->GravityScale;
+	Movement->GravityScale = 0.0f;
+	Movement->Velocity = FVector::ZeroVector;
+	SetAirDiveRootMotionIgnored(CharacterRef, true);
+
+	// Horizontal heading: lock-on target, else movement input, else facing.
+	FVector Heading{ FVector::ZeroVector };
+	if (LockOnComponentRef && LockOnComponentRef->GetCurrentTargetActor())
+	{
+		Heading = LockOnComponentRef->GetCurrentTargetActor()->GetActorLocation() - CharacterRef->GetActorLocation();
+	}
+	else if (!LastInputDirection.IsNearlyZero())
+	{
+		Heading = LastInputDirection;
+	}
+	Heading.Z = 0.0f;
+	if (!Heading.Normalize())
+	{
+		Heading = CharacterRef->GetActorForwardVector();
+		Heading.Z = 0.0f;
+		Heading.Normalize();
+	}
+
+	const float AngleRad{ FMath::DegreesToRadians(AirDiveAngle) };
+	AirDiveDirection = (Heading * FMath::Cos(AngleRad) + FVector::DownVector * FMath::Sin(AngleRad)).GetSafeNormal();
+	CharacterRef->SetActorRotation(FRotator(0.0f, Heading.Rotation().Yaw, 0.0f));
+
+	AirDiveState = EAirDiveState::Windup;
+	if (AirDiveStartMontage)
+	{
+		CharacterRef->PlayAnimMontage(AirDiveStartMontage);
+	}
+
+	OnAttackPerformedDelegate.Broadcast(AirDiveStaminaCost);
+	UE_LOG(LogTemp, Log, TEXT("[AirDive] Started (heading yaw %.0f, angle %.0f)."), Heading.Rotation().Yaw, AirDiveAngle);
+
+	if (AirDiveWindupTime > 0.0f)
+	{
+		GetWorld()->GetTimerManager().SetTimer(AirDiveTimerHandle, this, &UCombatComponent::BeginAirDiveDescent, AirDiveWindupTime, false);
+	}
+	else
+	{
+		BeginAirDiveDescent();
+	}
+}
+
+void UCombatComponent::BeginAirDiveDescent()
+{
+	if (AirDiveState != EAirDiveState::Windup || !CharacterRef) { return; }
+
+	AirDiveState = EAirDiveState::Diving;
+	AirDiveStartTime = GetWorld()->GetTimeSeconds();
+
+	if (AirDiveLoopMontage)
+	{
+		CharacterRef->PlayAnimMontage(AirDiveLoopMontage);
+	}
+	if (UCharacterMovementComponent* Movement{ CharacterRef->GetCharacterMovement() })
+	{
+		Movement->Velocity = AirDiveDirection * AirDiveSpeed;
+	}
+}
+
+void UCombatComponent::HandleLanded()
+{
+	if (AirDiveState == EAirDiveState::Diving)
+	{
+		AirDiveImpact();
+	}
+	else if (AirDiveState == EAirDiveState::Windup)
+	{
+		CancelAirDive(); // touched ground before the dive began
+	}
+}
+
+void UCombatComponent::AirDiveImpact()
+{
+	if (!CharacterRef) { return; }
+
+	GetWorld()->GetTimerManager().ClearTimer(AirDiveTimerHandle);
+	RestoreAirDiveGravity();
+	SetAirDiveRootMotionIgnored(CharacterRef, false); // the landing slam keeps its root motion
+	AirDiveState = EAirDiveState::Landing;
+
+	if (UCharacterMovementComponent* Movement{ CharacterRef->GetCharacterMovement() })
+	{
+		Movement->Velocity = FVector::ZeroVector;
+	}
+
+	const FVector Origin{ CharacterRef->GetActorLocation() };
+	const FVector Feet{ Origin - FVector(0.0f, 0.0f, CharacterRef->GetSimpleCollisionHalfHeight()) };
+
+	// Shockwave: every other non-player pawn in range.
+	TArray<FOverlapResult> Overlaps;
+	FCollisionObjectQueryParams ObjectParams{ ECC_Pawn };
+	FCollisionQueryParams QueryParams{ TEXT("AirDiveImpact"), false, CharacterRef };
+	GetWorld()->OverlapMultiByObjectType(Overlaps, Origin, FQuat::Identity, ObjectParams, FCollisionShape::MakeSphere(AirDiveImpactRadius), QueryParams);
+
+	float BaseDamage{ 0.0f };
+	if (IFighter* FighterRef{ Cast<IFighter>(CharacterRef) })
+	{
+		BaseDamage = FighterRef->GetDamage();
+	}
+	const float ImpactDamage{ BaseDamage * AirDiveDamageMultiplier };
+
+	TSet<AActor*> Hit;
+	FDamageEvent ImpactEvent;
+	for (const FOverlapResult& Overlap : Overlaps)
+	{
+		APawn* Victim{ Cast<APawn>(Overlap.GetActor()) };
+		if (!Victim || Victim == CharacterRef || Victim->IsPlayerControlled() || Hit.Contains(Victim)) { continue; }
+
+		Hit.Add(Victim);
+		Victim->TakeDamage(ImpactDamage, ImpactEvent, CharacterRef->GetController(), CharacterRef);
+	}
+
+	UE_LOG(LogTemp, Log, TEXT("[AirDive] Impact hit %d enemies (%.1f damage each)."), Hit.Num(), ImpactDamage);
+
+	if (AirDiveImpactNiagara)
+	{
+		UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(), AirDiveImpactNiagara, Feet);
+	}
+	if (AirDiveImpactParticle)
+	{
+		UCascadeFunctionLibrary::SpawnEmitterAtLocation(GetWorld(), AirDiveImpactParticle, Feet, FRotator::ZeroRotator, FVector(1.0f), true);
+	}
+	if (AirDiveImpactSound)
+	{
+		UGameplayStatics::PlaySoundAtLocation(GetWorld(), AirDiveImpactSound, Feet);
+	}
+	if (AirDiveCameraShake)
+	{
+		if (APlayerController* PC{ Cast<APlayerController>(CharacterRef->GetController()) })
+		{
+			PC->ClientStartCameraShake(AirDiveCameraShake);
+		}
+	}
+
+	const float LandLength{ AirDiveLandMontage ? CharacterRef->PlayAnimMontage(AirDiveLandMontage) : 0.0f };
+	const float Recovery{ FMath::Min(LandLength, AirDiveLandRecoveryTime) };
+	if (Recovery > 0.0f)
+	{
+		GetWorld()->GetTimerManager().SetTimer(AirDiveTimerHandle, this, &UCombatComponent::FinishAirDive, Recovery, false);
+	}
+	else
+	{
+		FinishAirDive();
+	}
+}
+
+void UCombatComponent::FinishAirDive()
+{
+	if (AirDiveState == EAirDiveState::None) { return; }
+
+	GetWorld()->GetTimerManager().ClearTimer(AirDiveTimerHandle);
+	RestoreAirDiveGravity();
+	SetAirDiveRootMotionIgnored(CharacterRef, false);
+	AirDiveState = EAirDiveState::None;
+	bCanQueueNextAttack = true;
+	bAttackInputBuffered = false;
+	ComboCounter = 0;
+}
+
+void UCombatComponent::CancelAirDive()
+{
+	if (AirDiveState == EAirDiveState::None) { return; }
+
+	if (CharacterRef && AirDiveState != EAirDiveState::Landing)
+	{
+		if (UAnimInstance* AnimInstance{ CharacterRef->GetMesh() ? CharacterRef->GetMesh()->GetAnimInstance() : nullptr })
+		{
+			UAnimMontage* Active{ AnimInstance->GetCurrentActiveMontage() };
+			if (IsAirDiveMontage(Active))
+			{
+				AnimInstance->Montage_Stop(0.2f, Active);
+			}
+		}
+	}
+
+	FinishAirDive();
+}
+
+void UCombatComponent::RestoreAirDiveGravity()
+{
+	if (AirDiveState == EAirDiveState::None || !CharacterRef) { return; }
+
+	if (UCharacterMovementComponent* Movement{ CharacterRef->GetCharacterMovement() })
+	{
+		if (Movement->GravityScale == 0.0f)
+		{
+			Movement->GravityScale = AirDiveSavedGravityScale;
+		}
+	}
+}

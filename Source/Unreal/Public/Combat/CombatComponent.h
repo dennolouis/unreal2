@@ -17,6 +17,15 @@ DECLARE_DYNAMIC_MULTICAST_SPARSE_DELEGATE(
 	UCombatComponent, OnSpecialAttackDelegate
 );
 
+UENUM(BlueprintType)
+enum class EAirDiveState : uint8
+{
+	None,
+	Windup,
+	Diving,
+	Landing
+};
+
 
 UCLASS( ClassGroup=(Custom), meta=(BlueprintSpawnableComponent) )
 class UNREAL_API UCombatComponent : public UActorComponent
@@ -74,6 +83,74 @@ class UNREAL_API UCombatComponent : public UActorComponent
 
 	UPROPERTY(EditAnywhere)
 	float SpecialAttackStaminaCost{ 50.0f };
+
+	// ---------------- Air dive (Heavy Attack while airborne) ----------------
+
+	UPROPERTY(EditAnywhere, Category = "Air Dive")
+	UAnimMontage* AirDiveStartMontage{ nullptr };
+
+	/** Plays (and repeats) while falling. The dive is only available when this is set. */
+	UPROPERTY(EditAnywhere, Category = "Air Dive")
+	UAnimMontage* AirDiveLoopMontage{ nullptr };
+
+	UPROPERTY(EditAnywhere, Category = "Air Dive")
+	UAnimMontage* AirDiveLandMontage{ nullptr };
+
+	/** Time spent hanging in the air before the dive starts. */
+	UPROPERTY(EditAnywhere, Category = "Air Dive", meta = (ClampMin = "0.0"))
+	float AirDiveWindupTime{ 0.2f };
+
+	/** Degrees below horizontal. 90 = straight down. */
+	UPROPERTY(EditAnywhere, Category = "Air Dive", meta = (ClampMin = "10.0", ClampMax = "90.0"))
+	float AirDiveAngle{ 50.0f };
+
+	UPROPERTY(EditAnywhere, Category = "Air Dive", meta = (ClampMin = "100.0"))
+	float AirDiveSpeed{ 2200.0f };
+
+	/** Safety limit: if the dive hasn't landed by then, it ends and the player falls normally. */
+	UPROPERTY(EditAnywhere, Category = "Air Dive", meta = (ClampMin = "0.1"))
+	float AirDiveMaxTime{ 1.5f };
+
+	/** Attacks are locked this long after landing (the land montage can then be cancelled by an attack). */
+	UPROPERTY(EditAnywhere, Category = "Air Dive", meta = (ClampMin = "0.0"))
+	float AirDiveLandRecoveryTime{ 0.8f };
+
+	UPROPERTY(EditAnywhere, Category = "Air Dive", meta = (ClampMin = "0.0"))
+	float AirDiveImpactRadius{ 300.0f };
+
+	/** Shockwave damage = owner's GetDamage() x this. */
+	UPROPERTY(EditAnywhere, Category = "Air Dive", meta = (ClampMin = "0.0"))
+	float AirDiveDamageMultiplier{ 1.5f };
+
+	UPROPERTY(EditAnywhere, Category = "Air Dive", meta = (ClampMin = "0.0"))
+	float AirDiveStaminaCost{ 10.0f };
+
+	UPROPERTY(EditAnywhere, Category = "Air Dive")
+	class UNiagaraSystem* AirDiveImpactNiagara{ nullptr };
+
+	UPROPERTY(EditAnywhere, Category = "Air Dive")
+	class UParticleSystem* AirDiveImpactParticle{ nullptr };
+
+	UPROPERTY(EditAnywhere, Category = "Air Dive")
+	class USoundBase* AirDiveImpactSound{ nullptr };
+
+	UPROPERTY(EditAnywhere, Category = "Air Dive")
+	TSubclassOf<class UCameraShakeBase> AirDiveCameraShake;
+
+	UPROPERTY(VisibleAnywhere, Category = "Air Dive")
+	EAirDiveState AirDiveState{ EAirDiveState::None };
+
+	FVector AirDiveDirection{ FVector::ZeroVector };
+	float AirDiveSavedGravityScale{ 1.0f };
+	double AirDiveStartTime{ 0.0 };
+	FTimerHandle AirDiveTimerHandle;
+
+	void StartAirDive();
+	void BeginAirDiveDescent();
+	void AirDiveImpact();
+	void FinishAirDive();
+	void RestoreAirDiveGravity();
+	bool IsAirDiveMontage(const UAnimMontage* Montage) const;
 
 public:	
 	// Sets default values for this component's properties
@@ -138,6 +215,19 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "Combat")
 	void EndAirAttackSuspension();
+
+	UFUNCTION(BlueprintPure, Category = "Air Dive")
+	bool IsAirDiving() const { return AirDiveState != EAirDiveState::None; }
+
+	UFUNCTION(BlueprintPure, Category = "Air Dive")
+	EAirDiveState GetAirDiveState() const { return AirDiveState; }
+
+	/** Called by the owner when it stops falling. Triggers the dive's shockwave. */
+	void HandleLanded();
+
+	/** Abort the dive (hurt, timeout, end play). Restores gravity; the player just falls. */
+	UFUNCTION(BlueprintCallable, Category = "Air Dive")
+	void CancelAirDive();
 
 	UFUNCTION(BlueprintCallable)
 	void ResetComboCounter();
