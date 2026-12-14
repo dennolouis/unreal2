@@ -91,6 +91,21 @@ void UStatsComponent::IncreaseSpecialGage(float Amount)
 	);
 }
 
+void UStatsComponent::ReduceSpecialGage(float Amount)
+{
+	Stats[EStat::SpecialGage] -= Amount;
+
+	Stats[EStat::SpecialGage] = UKismetMathLibrary::FClamp(
+		Stats[EStat::SpecialGage],
+		0,
+		Stats[EStat::MaxSpecialGage]
+	);
+
+	OnSpecialGagePercentUpdateDelegate.Broadcast(
+		GetStatPercentage(EStat::SpecialGage, EStat::MaxSpecialGage)
+	);
+}
+
 void UStatsComponent::DepleteSpecialGage()
 {
 	Stats[EStat::SpecialGage] = 0;

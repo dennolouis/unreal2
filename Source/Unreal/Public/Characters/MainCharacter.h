@@ -112,6 +112,7 @@ public:
 
 	virtual bool HasEnoughStamina(float Cost) override;
 	virtual bool SpecialGageFull() override;
+	virtual bool HasEnoughSpecialGage(float Cost) override;
 
 	UFUNCTION(BlueprintCallable)
 	void HandleDeath();

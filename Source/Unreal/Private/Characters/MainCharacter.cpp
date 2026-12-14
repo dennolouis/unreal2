@@ -173,6 +173,11 @@ bool AMainCharacter::SpecialGageFull()
 	return StatsComp->Stats[EStat::SpecialGage] >= StatsComp->Stats[EStat::MaxSpecialGage];
 }
 
+bool AMainCharacter::HasEnoughSpecialGage(float Cost)
+{
+	return StatsComp->Stats[EStat::SpecialGage] >= Cost;
+}
+
 void AMainCharacter::HandleDeath()
 {
     if (bIsDead) return;

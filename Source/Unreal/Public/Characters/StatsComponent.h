@@ -85,6 +85,10 @@ public:
 	UFUNCTION(BlueprintCallable)
 	void IncreaseSpecialGage(float Amount);
 
+	// Spends part of the special gauge (e.g. a summon's mana cost), clamped at 0.
+	UFUNCTION(BlueprintCallable)
+	void ReduceSpecialGage(float Amount);
+
 	UFUNCTION(BlueprintCallable)
 	void DepleteSpecialGage();
 

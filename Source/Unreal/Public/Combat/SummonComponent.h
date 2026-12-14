@@ -35,8 +35,9 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Summon|Grux", meta = (ClampMin = "0.0"))
 	float GruxChargeRange{ 1500.0f };
 
+	// Special gauge (mana) spent per summon. The gauge runs 0 to MaxSpecialGage (100 on the player).
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Summon|Grux", meta = (ClampMin = "0.0"))
-	float GruxStaminaCost{ 30.0f };
+	float GruxSpecialGageCost{ 25.0f };
 
 	// Spawns the Grux and starts its charge. Returns false if it could not be summoned.
 	UFUNCTION(BlueprintCallable, Category = "Summon|Grux")

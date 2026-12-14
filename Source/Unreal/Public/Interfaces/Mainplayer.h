@@ -27,5 +27,7 @@ public:
 
 	virtual bool SpecialGageFull() { return true; }
 
+	virtual bool HasEnoughSpecialGage(float Cost) { return true; }
+
 	virtual void EndLockOnWithActor(AActor* ActorRef) {};
 };

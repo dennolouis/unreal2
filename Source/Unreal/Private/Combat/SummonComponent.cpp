@@ -32,9 +32,9 @@ bool USummonComponent::TrySummonGruxCharge()
 	}
 
 	IMainplayer* PlayerRef{ Cast<IMainplayer>(OwnerCharacter) };
-	if (PlayerRef && !PlayerRef->HasEnoughStamina(GruxStaminaCost))
+	if (PlayerRef && !PlayerRef->HasEnoughSpecialGage(GruxSpecialGageCost))
 	{
-		UE_LOG(LogTemp, Warning, TEXT("[Summon] Not enough stamina to summon Grux (cost %.1f)"), GruxStaminaCost);
+		UE_LOG(LogTemp, Warning, TEXT("[Summon] Not enough special gauge to summon Grux (cost %.1f)"), GruxSpecialGageCost);
 		return false;
 	}
 
@@ -103,10 +103,10 @@ bool USummonComponent::TrySummonGruxCharge()
 
 	if (UStatsComponent* Stats = OwnerCharacter->FindComponentByClass<UStatsComponent>())
 	{
-		Stats->ReduceStamina(GruxStaminaCost);
+		Stats->ReduceSpecialGage(GruxSpecialGageCost);
 	}
 
-	UE_LOG(LogTemp, Warning, TEXT("[Summon] Spawned %s at %s (stamina cost %.1f)"), *Summon->GetName(), *Summon->GetActorLocation().ToString(), GruxStaminaCost);
+	UE_LOG(LogTemp, Warning, TEXT("[Summon] Spawned %s at %s (special gauge cost %.1f)"), *Summon->GetName(), *Summon->GetActorLocation().ToString(), GruxSpecialGageCost);
 	return true;
 }
 
