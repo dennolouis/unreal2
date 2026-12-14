@@ -86,7 +86,19 @@ void UBlockComponent::StartBlock()
 
 	DefenseState = EDefenseState::Blocking;
 	SetAnimationBlocking(true);
-	UE_LOG(LogTemp, Log, TEXT("[Block] %s started blocking."), *GetNameSafe(GetOwner()));
+
+	// A fresh press opens a short timed-parry window, unless Block is being mashed.
+	BlockPressTime = -1.0;
+	if (const UWorld* World = GetWorld())
+	{
+		const double Now = World->GetTimeSeconds();
+		if (Now - LastBlockPressTime >= TimedParryRearmTime)
+		{
+			BlockPressTime = Now;
+		}
+		LastBlockPressTime = Now;
+	}
+	UE_LOG(LogTemp, Log, TEXT("[Block] %s started blocking (parry window %s)."), *GetNameSafe(GetOwner()), BlockPressTime >= 0.0 ? TEXT("open") : TEXT("not rearmed"));
 }
 
 void UBlockComponent::StopBlock()
@@ -103,8 +115,6 @@ void UBlockComponent::StopBlock()
 
 void UBlockComponent::StartParry()
 {
-	bIsBlockInputHeld = true;
-
 	if (!CanStartParry())
 	{
 		UE_LOG(LogTemp, Log,
@@ -175,6 +185,15 @@ bool UBlockComponent::IsParrying() const
 bool UBlockComponent::IsParryWindowOpen() const
 {
 	return bIsParryWindowOpen;
+}
+
+bool UBlockComponent::IsInTimedParryWindow() const
+{
+	const UWorld* World = GetWorld();
+	return IsBlocking()
+		&& BlockPressTime >= 0.0
+		&& World
+		&& World->GetTimeSeconds() - BlockPressTime <= TimedParryWindow;
 }
 
 void UBlockComponent::SetParryWindowOpen(bool bIsOpen)
@@ -262,6 +281,17 @@ bool UBlockComponent::Check(AActor* Opponent)
 	}
 
 	const double Result = FVector::DotProduct(OpponentForward, PlayerForward);
+
+	// Timed parry: Block pressed just before a hit from the front. Costs no stamina.
+	if (Result <= 0.0 && IsInTimedParryWindow())
+	{
+		BlockPressTime = -1.0; // one parry per press
+		bLastHitDefended = true;
+		CharacterRef->PlayAnimMontage(IsValid(TimedParryAnimMontage) ? TimedParryAnimMontage : BlockAnimMontage);
+		HandleSuccessfulParry(Opponent, false);
+		return false;
+	}
+
 	if (Result > 0.0 || !PlayerRef->HasEnoughStamina(StaminaCost))
 	{
 		UE_LOG(LogTemp, Log, TEXT("[Block] Block failed vs %s (Dot=%.2f, behind=%d, enough stamina=%d)."),
@@ -394,23 +424,27 @@ AActor* UBlockComponent::ResolveAttacker(AActor* DamageCauser)
 	return DamageCauser;
 }
 
-void UBlockComponent::HandleSuccessfulParry(AActor* Opponent)
+void UBlockComponent::HandleSuccessfulParry(AActor* Opponent, bool bPlayCounter)
 {
-	UE_LOG(LogTemp, Log, TEXT("[Parry] Successful parry against %s."), *GetNameSafe(Opponent));
+	UE_LOG(LogTemp, Log, TEXT("[Parry] %s against %s."), bPlayCounter ? TEXT("Counter") : TEXT("Timed parry"), *GetNameSafe(Opponent));
 
 	OnSuccessfulParryDelegate.Broadcast(Opponent);
-	PlayParryCounter(Opponent);
-
-	if (Opponent && Opponent->Implements<UFighter>())
+	if (bPlayCounter)
 	{
-		if (IFighter* FighterRef = Cast<IFighter>(Opponent))
+		PlayParryCounter(Opponent);
+	}
+
+	// The counter always staggers; a timed parry does when bTimedParryStaggersAttacker is set.
+	if (bPlayCounter || bTimedParryStaggersAttacker)
+	{
+		if (IFighter* FighterRef = Opponent ? Cast<IFighter>(Opponent) : nullptr)
 		{
 			FighterRef->OnParried(GetOwner());
 		}
-	}
-	else
-	{
-		UE_LOG(LogTemp, Warning, TEXT("[Parry] Attacker %s does not implement IFighter; no stagger applied."), *GetNameSafe(Opponent));
+		else
+		{
+			UE_LOG(LogTemp, Warning, TEXT("[Parry] Attacker %s does not implement IFighter; no stagger applied."), *GetNameSafe(Opponent));
+		}
 	}
 
 	AActor* OwnerActor = GetOwner();

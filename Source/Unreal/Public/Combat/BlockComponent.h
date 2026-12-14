@@ -47,6 +47,22 @@ class UNREAL_API UBlockComponent : public UActorComponent
 	UPROPERTY(EditAnywhere, Category = "Parry", meta = (ClampMin = "0.0"))
 	float ParryRecovery{ 0.75f };
 
+	/** Seconds after pressing Block in which an incoming hit is parried instead of blocked (no counter attack). */
+	UPROPERTY(EditAnywhere, Category = "Parry|Timed Block", meta = (ClampMin = "0.0"))
+	float TimedParryWindow{ 0.2f };
+
+	/** A Block press only opens a new parry window if the previous press was at least this long ago (stops mashing). */
+	UPROPERTY(EditAnywhere, Category = "Parry|Timed Block", meta = (ClampMin = "0.0"))
+	float TimedParryRearmTime{ 0.5f };
+
+	/** A timed parry staggers the attacker (calls IFighter::OnParried), so the player can punish. */
+	UPROPERTY(EditAnywhere, Category = "Parry|Timed Block")
+	bool bTimedParryStaggersAttacker{ true };
+
+	/** Played on a timed parry. Falls back to BlockAnimMontage when empty. */
+	UPROPERTY(EditAnywhere, Category = "Parry|Timed Block")
+	UAnimMontage* TimedParryAnimMontage{ nullptr };
+
 	UPROPERTY(EditAnywhere, Category = "Parry|Feedback")
 	class USoundBase* SuccessfulParrySound{ nullptr };
 
@@ -78,6 +94,11 @@ class UNREAL_API UBlockComponent : public UActorComponent
 
 	// True when the most recent Check() negated the incoming hit (block or parry)
 	bool bLastHitDefended{ false };
+	// World time of the Block press that opened the current timed-parry window (-1 = none)
+	double BlockPressTime{ -1.0 };
+	// World time of the most recent Block press, for TimedParryRearmTime
+	double LastBlockPressTime{ -1000.0 };
+
 	FTimerHandle ParryRecoveryTimerHandle;
 	TWeakObjectPtr<class UAnimInstance> BoundAnimInstance;
 
@@ -104,7 +125,7 @@ protected:
 	bool CanOwnerPerformParry() const;
 	void SetAnimationBlocking(bool bBlocking) const;
 	void PlayParryCounter(AActor* Opponent);
-	void HandleSuccessfulParry(AActor* Opponent);
+	void HandleSuccessfulParry(AActor* Opponent, bool bPlayCounter = true);
 
 	// Damage causers can be a weapon actor; resolve it to the character that swung it
 	static AActor* ResolveAttacker(AActor* DamageCauser);
@@ -130,6 +151,10 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "Parry")
 	bool IsParryWindowOpen() const;
+
+	/** True while blocking and still inside the timed-parry window of the Block press. */
+	UFUNCTION(BlueprintPure, Category = "Parry")
+	bool IsInTimedParryWindow() const;
 
 	UFUNCTION(BlueprintCallable, Category = "Parry")
 	void SetParryWindowOpen(bool bIsOpen);
