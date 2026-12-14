@@ -122,10 +122,14 @@ bool UWeaponTraceComponent::IsWeaponClashing()
         OutClashHits, Start, End, WeaponHitbox->GetComponentQuat(), ECC_Visibility, Box, QueryParams
     );
 
+    // The character holding this weapon; its other weapons must never count as a clash.
+    const AActor* Wielder{ GetOwner() ? GetOwner()->GetOwner() : nullptr };
+
     for (const FHitResult& Hit : OutClashHits)
     {
         AActor* HitActor = Hit.GetActor();
         if (!HitActor) continue;
+        if (Wielder && HitActor->GetOwner() == Wielder) continue;
 
         // ✅ Check if we hit another weapon
         UWeaponTraceComponent* OtherWeaponTrace = HitActor->FindComponentByClass<UWeaponTraceComponent>();
