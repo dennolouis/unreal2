@@ -3,6 +3,7 @@
 
 #include "Combat/NewEnemyProjectileComponent.h"
 #include "Kismet/KismetMathLibrary.h"
+#include "GameFramework/Pawn.h"
 
 // Sets default values for this component's properties
 UNewEnemyProjectileComponent::UNewEnemyProjectileComponent()
@@ -52,10 +53,16 @@ void UNewEnemyProjectileComponent::SpawnProjectile(FName ComponentName, TSubclas
 		UKismetMathLibrary::FindLookAtRotation(SpawnLocation, PlayerLocation)
 	}; 
 
+	// Owner/Instigator = the shooter, so a reflected projectile knows where to go back to.
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.Owner = GetOwner();
+	SpawnParams.Instigator = Cast<APawn>(GetOwner());
+
 	GetWorld()->SpawnActor(
 		ProjectileClass, 
 		&SpawnLocation,
-		&SpawnRotation
+		&SpawnRotation,
+		SpawnParams
 	);
 }
 

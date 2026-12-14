@@ -125,7 +125,8 @@ protected:
 	bool CanOwnerPerformParry() const;
 	void SetAnimationBlocking(bool bBlocking) const;
 	void PlayParryCounter(AActor* Opponent);
-	void HandleSuccessfulParry(AActor* Opponent, bool bPlayCounter = true);
+	// bPlayCounter: counter animation (melee counter only). bStagger: IFighter::OnParried on the attacker.
+	void HandleSuccessfulParry(AActor* Opponent, bool bPlayCounter, bool bStagger);
 
 	// Damage causers can be a weapon actor; resolve it to the character that swung it
 	static AActor* ResolveAttacker(AActor* DamageCauser);

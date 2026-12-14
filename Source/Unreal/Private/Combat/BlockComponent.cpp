@@ -18,6 +18,7 @@
 #include "NiagaraSystem.h"
 #include "Animation/AnimInstance.h"
 #include "Combat/Weapon.h"
+#include "Combat/EnemyProjectile.h"
 #include "Interfaces/Fighter.h"
 #include "GameFramework/PlayerController.h"
 
@@ -240,12 +241,14 @@ void UBlockComponent::CancelDefense()
 bool UBlockComponent::Check(AActor* Opponent)
 {
 	bLastHitDefended = false;
+	AEnemyProjectile* Projectile = Cast<AEnemyProjectile>(Opponent);
 	AActor* Attacker = ResolveAttacker(Opponent);
 
 	if (IsParrying() && IsParryWindowOpen())
 	{
 		bLastHitDefended = true;
-		HandleSuccessfulParry(Attacker);
+		// The counter swing can't reach a shooter: against a projectile it is a plain deflect.
+		HandleSuccessfulParry(Attacker, !Projectile, !Projectile);
 		return false;
 	}
 
@@ -273,7 +276,14 @@ bool UBlockComponent::Check(AActor* Opponent)
 		return true;
 	}
 
-	const FVector OpponentForward = Opponent->GetActorForwardVector();
+	// Direction the hit comes from: a projectile's flight direction, else the attacker's facing.
+	FVector OpponentForward = Opponent->GetActorForwardVector();
+	if (Projectile)
+	{
+		OpponentForward = Projectile->GetVelocity().IsNearlyZero()
+			? Projectile->GetActorForwardVector()
+			: Projectile->GetVelocity().GetSafeNormal();
+	}
 	const FVector PlayerForward = CharacterRef->GetActorForwardVector();
 	if (OpponentForward.IsNearlyZero())
 	{
@@ -288,7 +298,15 @@ bool UBlockComponent::Check(AActor* Opponent)
 		BlockPressTime = -1.0; // one parry per press
 		bLastHitDefended = true;
 		CharacterRef->PlayAnimMontage(IsValid(TimedParryAnimMontage) ? TimedParryAnimMontage : BlockAnimMontage);
-		HandleSuccessfulParry(Opponent, false);
+		if (Projectile)
+		{
+			Projectile->Reflect(CharacterRef); // sends it back at the shooter instead of staggering them
+			HandleSuccessfulParry(Attacker, false, false);
+		}
+		else
+		{
+			HandleSuccessfulParry(Opponent, false, bTimedParryStaggersAttacker);
+		}
 		return false;
 	}
 
@@ -424,9 +442,10 @@ AActor* UBlockComponent::ResolveAttacker(AActor* DamageCauser)
 	return DamageCauser;
 }
 
-void UBlockComponent::HandleSuccessfulParry(AActor* Opponent, bool bPlayCounter)
+void UBlockComponent::HandleSuccessfulParry(AActor* Opponent, bool bPlayCounter, bool bStagger)
 {
-	UE_LOG(LogTemp, Log, TEXT("[Parry] %s against %s."), bPlayCounter ? TEXT("Counter") : TEXT("Timed parry"), *GetNameSafe(Opponent));
+	UE_LOG(LogTemp, Log, TEXT("[Parry] %s against %s."),
+		bPlayCounter ? TEXT("Counter") : (bStagger ? TEXT("Timed parry") : TEXT("Projectile parry")), *GetNameSafe(Opponent));
 
 	OnSuccessfulParryDelegate.Broadcast(Opponent);
 	if (bPlayCounter)
@@ -434,8 +453,7 @@ void UBlockComponent::HandleSuccessfulParry(AActor* Opponent, bool bPlayCounter)
 		PlayParryCounter(Opponent);
 	}
 
-	// The counter always staggers; a timed parry does when bTimedParryStaggersAttacker is set.
-	if (bPlayCounter || bTimedParryStaggersAttacker)
+	if (bStagger)
 	{
 		if (IFighter* FighterRef = Opponent ? Cast<IFighter>(Opponent) : nullptr)
 		{
@@ -455,7 +473,8 @@ void UBlockComponent::HandleSuccessfulParry(AActor* Opponent, bool bPlayCounter)
 
 	if (UHitStopComponent* HitStopComp = OwnerActor->FindComponentByClass<UHitStopComponent>())
 	{
-		HitStopComp->TriggerHitStop(Opponent);
+		// Freeze the attacker too only when it was hit in melee; a distant shooter stays as it is.
+		HitStopComp->TriggerHitStop(bStagger ? Opponent : nullptr);
 	}
 
 	if (UWorld* World = GetWorld())
