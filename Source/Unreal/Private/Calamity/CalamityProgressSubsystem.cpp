@@ -50,10 +50,23 @@ bool UCalamityProgressSubsystem::RecordSummon(FName SummonId)
 	return true;
 }
 
+bool UCalamityProgressSubsystem::RecordDialogue(FName RowName)
+{
+	if (RowName.IsNone() || SeenDialogue.Contains(RowName))
+	{
+		return false;
+	}
+
+	SeenDialogue.Add(RowName);
+	Save();
+	return true;
+}
+
 void UCalamityProgressSubsystem::ResetProgress()
 {
 	AbsorbedStones.Reset();
 	UnlockedSummons.Reset();
+	SeenDialogue.Reset();
 
 	if (UGameplayStatics::DoesSaveGameExist(SaveSlotName, 0))
 	{
@@ -76,6 +89,7 @@ void UCalamityProgressSubsystem::Save() const
 
 	SaveGame->AbsorbedStones = AbsorbedStones;
 	SaveGame->UnlockedSummons = UnlockedSummons;
+	SaveGame->SeenDialogue = SeenDialogue;
 
 	if (!UGameplayStatics::SaveGameToSlot(SaveGame, SaveSlotName, 0))
 	{
@@ -99,5 +113,6 @@ void UCalamityProgressSubsystem::Load()
 
 	AbsorbedStones = SaveGame->AbsorbedStones;
 	UnlockedSummons = SaveGame->UnlockedSummons;
+	SeenDialogue = SaveGame->SeenDialogue;
 	UE_LOG(LogTemp, Log, TEXT("[Calamity] Loaded progress: %d stones, %d summons"), AbsorbedStones.Num(), UnlockedSummons.Num());
 }

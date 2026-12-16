@@ -42,6 +42,12 @@ public:
 	// Records a summon. Returns false if it was already unlocked (or the id is None).
 	bool RecordSummon(FName SummonId);
 
+	UFUNCTION(BlueprintPure, Category = "Calamity|Progress")
+	bool HasSeenDialogue(FName RowName) const { return SeenDialogue.Contains(RowName); }
+
+	// Records a once-only dialogue line as heard. Returns false if it was already recorded (or the id is None).
+	bool RecordDialogue(FName RowName);
+
 	// Clears all progress and deletes the save slot, e.g. when starting a new game.
 	UFUNCTION(BlueprintCallable, Category = "Calamity|Progress")
 	void ResetProgress();
@@ -60,6 +66,10 @@ private:
 	// In the order they were unlocked.
 	UPROPERTY()
 	TArray<FName> UnlockedSummons;
+
+	// Once-only traveler dialogue rows already heard.
+	UPROPERTY()
+	TArray<FName> SeenDialogue;
 
 	void Save() const;
 	void Load();

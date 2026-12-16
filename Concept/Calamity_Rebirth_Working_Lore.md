@@ -38,6 +38,7 @@ These were settled in a design review and override anything that conflicts with 
   1. He gives the daughter's age differently at two checkpoints.
   2. He describes her in the language of order and obedience ("she always kept her place").
   3. After the identity reveal he cannot remember the name he gave her. This lands right before he drops the disguise.
+- **Draft checkpoint script:** `Concept/Dialogue/DT_TravelerDialogue.csv`. It uses the placeholder daughter name **Lysa** (unconfirmed) and imports as a DataTable for `UTravelerDialogueComponent`.
 
 ### Corin
 - Asha never sees him leave. Sequence 2 shows only clues: he is distracted, he watches the tree line, he gives her something without explaining.

@@ -20,4 +20,7 @@ public:
 
 	UPROPERTY()
 	TArray<FName> UnlockedSummons;
+
+	UPROPERTY()
+	TArray<FName> SeenDialogue;
 };

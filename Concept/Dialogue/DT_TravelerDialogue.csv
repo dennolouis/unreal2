@@ -1,0 +1,13 @@
+---,Text,MinStones,MaxStones,bPlayOnce,RequiredSeenRow,DesignNote
+Rest_First,"Sit. Rest. The stone has settled in you now; it won't bite. Your brother's tracks lead east, past the old watchtowers. We'll find him.",1,1,True,,"First checkpoint after the awakening."
+Daughter_Intro,"I never told you why I came to Lastlight. My daughter, Lysa. Sixteen this spring, and too clever for her own good. She went chasing rumors of the stones, and I followed.",1,-1,True,,"Sets up all three slips: age sixteen, name Lysa. No upper stone limit so the slips can't be locked out if a checkpoint is skipped."
+History_Calamity,"The old songs say Calamity unmade cities for the pleasure of it. The gods bound her and scattered what was left. Aureon led them. That is why we still light his obelisks.",1,-1,True,,"The traveler's version of history, built on common belief (lore Section 0: Aureon still worshipped)."
+Idle_Rest,"Rest. The road will still be there.",1,2,False,,"Idle chatter."
+Idle_Stones,"The stones pull at one another. Can you feel it, in your arm?",1,2,False,,"Idle chatter. Ties to the arm mark."
+Idle_Brother,"He's alive. Creatures that hunt don't drag off the dead.",1,2,False,,"Idle chatter. Quietly true: Aureon's creatures took Corin."
+Mist_Question,"When the mist entered you, what did you see? Faces? A place you've never stood? Tell me everything, child. It matters.",2,-1,True,,"First sharp question. Candidate for the moment Aureon becomes certain (still open in lore Section 12)."
+Daughter_AgeSlip,"Lysa is only twelve. Twelve, and out alone in country like this.",2,-1,True,Daughter_Intro,"Slip 1: she was sixteen in Daughter_Intro."
+Corin_Letter,"A letter from your brother? Let me see it... He writes like a man who is being watched. Keep it close. And keep gathering the stones; they are our only road to him.",2,-1,True,,"After Corin's mid-game trace. If the trace is not tied to stone 2, gate this row on a separate flag later."
+Daughter_OrderSlip,"She always kept her place, my Lysa. Never asked why. A child like that is a gift to the world.",2,-1,True,Daughter_AgeSlip,"Slip 2: the language of order and obedience."
+Temple_Warning,"The Temple ahead keeps old records. Old lies, too. Whatever its keeper shows you, remember who walked beside you all this way.",2,2,True,,"Before the time god. Pre-empts the betrayal memory."
+Daughter_NameSlip,"Lysa? Who... ah. Yes. Lysa. Of course. Forgive an old man.",3,3,True,Daughter_OrderSlip,"Slip 3: Asha returns with stone 3 and mentions Lysa; he doesn't know the name. Plays right before the disguise drops. Asha's line should come first."
