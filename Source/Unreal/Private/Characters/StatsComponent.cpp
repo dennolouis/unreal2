@@ -37,9 +37,10 @@ void UStatsComponent::ReduceHealth(float Amount, AActor* Opponent)
 {
 	if (Stats[EStat::Health] <= 0) { return; }
 
+	// Owners that are not fighters (props, test actors) always take damage.
 	IFighter* FighterRef{ GetOwner<IFighter>() };
 
-	if (!FighterRef->CanTakeDamage(Opponent)) { return; }
+	if (FighterRef && !FighterRef->CanTakeDamage(Opponent)) { return; }
 
 	Stats[EStat::Health] -= Amount;
 
