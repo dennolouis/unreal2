@@ -60,8 +60,6 @@ class UNREAL_API UCombatComponent : public UActorComponent
 	UPROPERTY(VisibleAnywhere)
 	int ComboCounter{ 0 };
 
-	UPROPERTY(VisibleAnywhere)
-	int HeavyComboCounter{ 0 };
 
 	UPROPERTY(VisibleAnywhere)
 	bool bCanQueueNextAttack{ true };

@@ -31,6 +31,12 @@ void UPlayerActtionsComponent::BeginPlay()
 	Super::BeginPlay();
 
 	CharacterRef = GetOwner<ACharacter>();
+	if (!CharacterRef)
+	{
+		UE_LOG(LogTemp, Error, TEXT("[PlayerActions] Owner %s is not a Character"), *GetNameSafe(GetOwner()));
+		return;
+	}
+
 	MovementComp = CharacterRef->GetCharacterMovement();
 	FollowCamera = CharacterRef->FindComponentByClass<UCameraComponent>();
 
@@ -51,6 +57,8 @@ void UPlayerActtionsComponent::TickComponent(float DeltaTime, ELevelTick TickTyp
 
 void UPlayerActtionsComponent::Sprint()
 {
+	if (!IPlayerRef || !MovementComp) { return; }
+
 	const bool bCanSprint = IPlayerRef->HasEnoughStamina(SprintCost);
 	const bool bIsMoving = MovementComp->Velocity.SizeSquared() > 10.f;
 
@@ -81,6 +89,8 @@ void UPlayerActtionsComponent::Sprint()
 
 void UPlayerActtionsComponent::Walk()
 {
+	if (!MovementComp) { return; }
+
 	MovementComp->MaxWalkSpeed = WalkSpeed;
 
 	SetCameraFOV(WalkFOV, FOVTransitionTime);
@@ -91,6 +101,8 @@ void UPlayerActtionsComponent::Walk()
 
 void UPlayerActtionsComponent::Roll()
 {
+	if (!IPlayerRef || !CharacterRef) { return; }
+
 	AMainCharacter* MainCharacterRef = Cast<AMainCharacter>(CharacterRef);
 	// --- CASE 1: Already rolling — perform "chain roll" teleport ---
 	if (bIsRollActive)
@@ -198,6 +210,12 @@ void UPlayerActtionsComponent::Roll()
 	}
 
 	// --- CASE 2: Start normal roll ---
+	if (RollAnimMontages.IsEmpty())
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[PlayerActions] Roll ignored: no RollAnimMontages set on %s"), *GetNameSafe(CharacterRef));
+		return;
+	}
+
 	if (!IPlayerRef->HasEnoughStamina(RollCost))
 	{
 		return;
