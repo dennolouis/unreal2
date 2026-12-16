@@ -8,6 +8,8 @@
 #include "BehaviorTree/BlackboardComponent.h"
 #include "Characters/EEnemyState.h"
 #include "Interfaces/Fighter.h"
+#include "Characters/AI/AILineOfSight.h"
+#include "Kismet/GameplayStatics.h"
 
 EBTNodeResult::Type UBTT_RangeAttack::ExecuteTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory)
 {
@@ -33,6 +35,15 @@ EBTNodeResult::Type UBTT_RangeAttack::ExecuteTask(UBehaviorTreeComponent& OwnerC
         AbortTask(OwnerComp, NodeMemory);
        
         return EBTNodeResult::Aborted;
+    }
+
+    if (bRequireLineOfSight)
+    {
+        const APawn* PlayerPawn{ UGameplayStatics::GetPlayerPawn(CharacterRef, 0) };
+        if (!CalamityAI::HasLineOfSight(CharacterRef, PlayerPawn))
+        {
+            return EBTNodeResult::Failed;
+        }
     }
 
     CharacterRef->PlayAnimMontage(AnimMontage);
