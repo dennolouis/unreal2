@@ -45,9 +45,15 @@ Blueprint flow: when the player interacts, call `StartConversation`. On each con
 | 4 | The traveler thanks her and asks for "his" stone. | The stone (`Stone_Lastlight`) with StoryPresence requiring `Act1.BeastSlain`. | Talk: `Act1.TravelerThanked` |
 | 5 | Asha picks up the stone and it fuses: "Wait, don't--". The beast's mist enters her (Grux). | From the stone's OnFused, call `StartConversation` on the traveler: `Traveler_Awakening` waits for 1 stone. The beast keeps its `EssenceDropComponent` (SummonId Grux). | Talk: `Act1.Awakened` |
 | 6 | The traveler's version of history, and the offer. | Nothing new. | Talk: `Act1.OfferAccepted` |
-| End | The road east opens. | The exit (or a blocker) with StoryPresence on `Act1.OfferAccepted`. The first checkpoint's traveler line (`Rest_First`) picks up from here. | |
+| End | The road east opens, across a gap only the Grux leap clears. This teaches the summon's second role. | The exit (or a blocker) with StoryPresence on `Act1.OfferAccepted`. A gap a normal jump can't cross. The first checkpoint's traveler line (`Rest_First`) picks up from here. | |
 
 `Calamity.Dialogue.Act1Content` (an automation test) imports the CSV and plays this table in order: every story conversation must be reachable, and the act must end with `Act1.OfferAccepted`. If you add a flag that a level actor sets, add it to `Act1LevelFlags` in `Source/Unreal/Private/Tests/NPCDialogueTests.cpp`.
+
+### The Grux leap (traversal)
+
+Lore Section 0 locks a traversal use for the first summon ("leap boost or ledge pull"), so the opening teaches both roles of the summon system. This is the leap boost: `USummonComponent::TrySummonGruxLeap` throws Asha up (`GruxLeapUpSpeed`, 1100) and forward (`GruxLeapForwardSpeed`, 350). It works on the ground or in the air, once until she lands (`MaxGruxLeapsBeforeLanding`), and costs 15 special gauge. It follows the same unlock rule as the charge (`bRequireEssenceUnlock`).
+
+To hook it up in BP_MainCharacter, bind an input (for example summon + jump) to `TrySummonGruxLeap`, and play the animation and sound from `OnGruxLeap`. `GruxLeapVFX` is the burst at her feet.
 
 ### Still open (lore Section 12)
 

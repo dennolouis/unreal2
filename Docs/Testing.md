@@ -21,6 +21,7 @@ All tests start with `Calamity.`, so that prefix runs the whole suite.
 | `Calamity.Story.Presence` | StoryTests.cpp | `UStoryPresenceComponent` showing, hiding and destroying its actor |
 | `Calamity.Story.Trigger` | StoryTests.cpp | `AStoryTrigger`: player only, condition, once only, quiet after a reload |
 | `Calamity.Story.Encounter` | StoryTests.cpp | `AEncounterDirector`: start condition, waves, delays, zero health, no replay |
+| `Calamity.Summon.GruxLeap` | SummonTests.cpp | The Grux leap: launch direction, once per landing, gauge cost, unlock gate |
 | `Calamity.Combat.Stats` | StatsComponentTests.cpp | Health, stamina and special gauge clamping; percentages |
 | `Calamity.Combat.Block` | BlockComponentTests.cpp | Blocking, timed parry window, mashing, hits from behind, stamina |
 | `Calamity.AI.LineOfSight` | AILineOfSightTests.cpp | `CalamityAI::HasLineOfSight` with and without a wall |
