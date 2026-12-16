@@ -15,6 +15,7 @@ All tests start with `Calamity.`, so that prefix runs the whole suite.
 | `Calamity.Dialogue.Traveler` | TravelerDialogueTests.cpp | Story beat order, stone ranges, `RequiredSeenRow`, `RequiredFlag`, idle chatter |
 | `Calamity.Dialogue.Content` | TravelerDialogueTests.cpp | The real traveler table: row struct, valid ranges, `RequiredSeenRow` names, every story beat reachable |
 | `Calamity.Dialogue.NPC` | NPCDialogueTests.cpp | `UNPCDialogueComponent`: line parsing, stepping, skip and abandon, flags set, story order, NPC filter |
+| `Calamity.Dialogue.Talk` | NPCDialogueTests.cpp | `UTalkComponent`: nearest NPC, stepping, walking away, the stone's `ConversationOnFuse` scene |
 | `Calamity.Dialogue.Act1Content` | NPCDialogueTests.cpp | Imports `Concept/Dialogue/*.csv`; every Act 1 flag is set by something; Act 1 plays from the first morning to the offer |
 | `Calamity.Story.Flags` | StoryTests.cpp | Story flags in `UCalamityProgressSubsystem` |
 | `Calamity.Story.Condition` | StoryTests.cpp | `FStoryCondition`: required and blocking flags, stone range |

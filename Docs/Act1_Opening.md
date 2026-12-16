@@ -15,6 +15,7 @@ All of these are in `Source/Unreal/{Public,Private}/Calamity/`.
 | `UStoryPresenceComponent` | Shows its actor only while a condition is met. Otherwise the actor is hidden with no collision, and a pawn's movement and AI are paused | Corin until he leaves, the traveler after the attack, the stone after the beast dies, the road east after the offer |
 | `AStoryTrigger` | A box that sets flags when Asha walks in (while its condition is met) | Going home at dusk, reaching the outskirts |
 | `AEncounterDirector` | Spawns waves of enemies, waits until each wave is dead, then sets a flag | The ridge hunt, the attack on Lastlight, the opening beast |
+| `UTalkComponent` | The player's side of conversations: talks to the nearest NPC, steps lines, ends the conversation when she walks away | On BP_MainCharacter, with one input bound to `Interact` |
 | `UTravelerDialogueComponent` | The checkpoint traveler (unchanged) | Rows can now also wait for a story flag (`RequiredFlag`) |
 
 ### Conversations
@@ -27,7 +28,9 @@ The draft script is `Concept/Dialogue/DT_Act1Conversations.csv`. Import it as a 
 - **SetsFlag**: set when the conversation ends (or is skipped).
 - **bPlayOnce**: story beats play once, in table order. Repeatable rows are idle chatter, used only when no story beat is ready.
 
-Blueprint flow: when the player interacts, call `StartConversation`. On each confirm press call `AdvanceConversation`, which returns false after the last line. Show `OnLine` (speaker and text) in a dialogue widget. If the player walks away, call `AbandonConversation`: the conversation then replays next time and its flag is not set. `HasStoryConversationWaiting` can drive a "!" marker over the NPC.
+Blueprint flow: add `UTalkComponent` to the player and bind one input to `Interact`. The first press talks to the nearest NPC within `TalkRadius` that has something to say, and each later press shows the next line. Walking away (past `TalkRadius` x `WalkAwayFactor`) ends the conversation without counting it, so it replays next time and its flag is not set. One dialogue widget listens to the talk component's `OnTalkLine` (speaker and text) and `OnTalkEnded`. `GetTalkTarget` can drive a "Talk" prompt, and the NPC's `HasStoryConversationWaiting` can drive a "!" marker over it.
+
+Without the talk component, call `StartConversation`, `AdvanceConversation` and `AbandonConversation` on the NPC directly and listen to its `OnLine`.
 
 ## The act, beat by beat
 
@@ -43,7 +46,7 @@ Blueprint flow: when the player interacts, call `StartConversation`. On each con
 | 3 | After the attack: nobody has seen Corin. Maren heard something dragged toward the outskirts. | Nothing new. | Talk: `Act1.CorinMissing` |
 | 4 | At the outskirts, the traveler is cornered by the beast. | StoryTrigger (requires `Act1.CorinMissing`, sets `Act1.TravelerFound`). Traveler NPC (`NPCId` Traveler, StoryPresence requires `Act1.TravelerFound`). EncounterDirector with the opening beast (requires `Act1.TravelerFound`, CompletesFlag `Act1.BeastSlain`). | Level: `Act1.TravelerFound`, `Act1.BeastSlain` |
 | 4 | The traveler thanks her and asks for "his" stone. | The stone (`Stone_Lastlight`) with StoryPresence requiring `Act1.BeastSlain`. | Talk: `Act1.TravelerThanked` |
-| 5 | Asha picks up the stone and it fuses: "Wait, don't--". The beast's mist enters her (Grux). | From the stone's OnFused, call `StartConversation` on the traveler: `Traveler_Awakening` waits for 1 stone. The beast keeps its `EssenceDropComponent` (SummonId Grux). | Talk: `Act1.Awakened` |
+| 5 | Asha picks up the stone and it fuses: "Wait, don't--". The beast's mist enters her (Grux). | Set the stone's `ConversationOnFuse` to the traveler: `Traveler_Awakening` (waits for 1 stone) starts the moment it fuses. The beast keeps its `EssenceDropComponent` (SummonId Grux). | Talk: `Act1.Awakened` |
 | 6 | The traveler's version of history, and the offer. | Nothing new. | Talk: `Act1.OfferAccepted` |
 | End | The road east opens, across a gap only the Grux leap clears. This teaches the summon's second role. | The exit (or a blocker) with StoryPresence on `Act1.OfferAccepted`. A gap a normal jump can't cross. The first checkpoint's traveler line (`Rest_First`) picks up from here. | |
 

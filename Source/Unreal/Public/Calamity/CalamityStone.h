@@ -47,6 +47,12 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Calamity")
 	TObjectPtr<UNiagaraSystem> FuseEffect;
 
+	// An NPC (an actor with a UNPCDialogueComponent) whose next conversation starts the moment the stone
+	// fuses: the traveler's "Wait, don't--" in Act 1 (Traveler_Awakening). Goes through the absorber's
+	// UTalkComponent when it has one, so the player's dialogue widget shows it. None = no scene.
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Calamity")
+	TObjectPtr<AActor> ConversationOnFuse;
+
 	// Fuses the stone with Absorber, who needs a UCalamityEssenceComponent. Returns false if it could not.
 	UFUNCTION(BlueprintCallable, Category = "Calamity")
 	bool FuseWith(AActor* Absorber);
@@ -64,4 +70,6 @@ private:
 		UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult);
 
 	FName GetResolvedStoneId() const;
+
+	void StartConversationOnFuse(AActor* Absorber) const;
 };

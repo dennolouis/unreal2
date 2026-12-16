@@ -4,7 +4,10 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "Calamity/CalamityEssenceComponent.h"
 #include "Calamity/CalamityProgressSubsystem.h"
+#include "Calamity/CalamityStone.h"
+#include "Calamity/TalkComponent.h"
 #include "Calamity/NPCDialogueComponent.h"
 #include "Calamity/TravelerDialogueComponent.h"
 #include "Engine/DataTable.h"
@@ -443,6 +446,117 @@ void FAct1ConversationContentSpec::Define()
 		{
 			TestEqual(TEXT("Corin_Letter waits for the letter"), Letter->RequiredFlag, FName{ TEXT("Act2.CorinLetterFound") });
 		}
+	});
+}
+
+BEGIN_DEFINE_SPEC(FTalkSpec, "Calamity.Dialogue.Talk", CalamityTestFlags)
+	TUniquePtr<FCalamityTestWorld> TestWorld;
+	UCalamityProgressSubsystem* Progress{ nullptr };
+	APawn* Player{ nullptr };
+	UTalkComponent* Talk{ nullptr };
+
+	// An NPC at Location with one two-line story conversation that sets Flag.
+	UNPCDialogueComponent* SpawnNPC(const FVector& Location, FName Flag = TEXT("Test.Talked"), int32 MinStones = 0)
+	{
+		UNPCDialogueComponent* NPC{ TestWorld->AddComponent<UNPCDialogueComponent>(TestWorld->SpawnMarker(Location)) };
+		FNPCConversationRow Row{ CalamityNPCTest::MakeRow(TEXT("Corin: One.\nAsha: Two.")) };
+		Row.SetsFlag = Flag;
+		Row.MinStones = MinStones;
+		NPC->ConversationTable = CalamityNPCTest::MakeTable(NPC, { { Flag, Row } });
+		return NPC;
+	}
+END_DEFINE_SPEC(FTalkSpec)
+
+void FTalkSpec::Define()
+{
+	BeforeEach([this]()
+	{
+		TestWorld = MakeUnique<FCalamityTestWorld>();
+		Progress = TestWorld->GetProgress();
+		Player = TestWorld->SpawnPlayerPawn();
+		Talk = TestWorld->AddComponent<UTalkComponent>(Player);
+	});
+
+	AfterEach([this]()
+	{
+		Talk = nullptr;
+		Player = nullptr;
+		Progress = nullptr;
+		TestWorld.Reset();
+	});
+
+	It("picks the nearest NPC in range", [this]()
+	{
+		SpawnNPC(FVector{ 200.0, 0.0, 0.0 }, TEXT("Test.Far"));
+		const UNPCDialogueComponent* Near{ SpawnNPC(FVector{ 100.0, 0.0, 0.0 }, TEXT("Test.Near")) };
+		SpawnNPC(FVector{ 1000.0, 0.0, 0.0 }, TEXT("Test.OutOfRange"));
+		TestTrue(TEXT("Nearest"), Talk->GetTalkTarget() == Near);
+	});
+
+	It("ignores NPCs with nothing to say", [this]()
+	{
+		SpawnNPC(FVector{ 100.0, 0.0, 0.0 }, TEXT("Test.Later"), 1);
+		TestNull(TEXT("Target"), Talk->GetTalkTarget());
+		TestFalse(TEXT("Interact"), Talk->Interact());
+	});
+
+	It("steps through a conversation with Interact", [this]()
+	{
+		UNPCDialogueComponent* NPC{ SpawnNPC(FVector{ 100.0, 0.0, 0.0 }) };
+		TestTrue(TEXT("Start"), Talk->Interact());
+		TestTrue(TEXT("Talking"), Talk->IsTalking());
+		TestTrue(TEXT("Active NPC"), Talk->GetActiveNPC() == NPC);
+
+		Talk->Interact();
+		TestTrue(TEXT("Still talking on line 2"), Talk->IsTalking());
+		Talk->Interact();
+		TestFalse(TEXT("Talking after the last line"), Talk->IsTalking());
+		TestTrue(TEXT("Flag"), Progress->HasStoryFlag(TEXT("Test.Talked")));
+	});
+
+	It("stops when the player walks away, and the conversation replays", [this]()
+	{
+		SpawnNPC(FVector{ 100.0, 0.0, 0.0 });
+		Talk->Interact();
+		Player->SetActorLocation(FVector{ 2000.0, 0.0, 0.0 });
+		Talk->CheckWalkAway();
+		TestFalse(TEXT("Talking"), Talk->IsTalking());
+		TestFalse(TEXT("Flag"), Progress->HasStoryFlag(TEXT("Test.Talked")));
+
+		Player->SetActorLocation(FVector::ZeroVector);
+		TestTrue(TEXT("Replays"), Talk->Interact());
+	});
+
+	It("keeps talking while the player stays close", [this]()
+	{
+		SpawnNPC(FVector{ 100.0, 0.0, 0.0 });
+		Talk->Interact();
+		Player->SetActorLocation(FVector{ 300.0, 0.0, 0.0 });
+		Talk->CheckWalkAway();
+		TestTrue(TEXT("Talking"), Talk->IsTalking());
+	});
+
+	It("will not start a second conversation", [this]()
+	{
+		SpawnNPC(FVector{ 100.0, 0.0, 0.0 });
+		UNPCDialogueComponent* Other{ SpawnNPC(FVector{ -100.0, 0.0, 0.0 }, TEXT("Test.Other")) };
+		Talk->Interact();
+		TestFalse(TEXT("TalkTo while talking"), Talk->TalkTo(Other));
+	});
+
+	It("starts the stone's scene when it fuses", [this]()
+	{
+		TestWorld->AddComponent<UCalamityEssenceComponent>(Player);
+		UNPCDialogueComponent* Traveler{ SpawnNPC(FVector{ 5000.0, 0.0, 0.0 }, TEXT("Test.Awakened"), 1) };
+		ACalamityStone* Stone{ TestWorld->SpawnConfigured<ACalamityStone>([Traveler](ACalamityStone& NewStone)
+		{
+			NewStone.StoneId = TEXT("Stone_Lastlight");
+			NewStone.bFuseOnOverlap = false;
+			NewStone.ConversationOnFuse = Traveler->GetOwner();
+		}) };
+
+		TestTrue(TEXT("Fused"), Stone->FuseWith(Player));
+		TestTrue(TEXT("Talking to the traveler"), Talk->GetActiveNPC() == Traveler);
 	});
 }
 
