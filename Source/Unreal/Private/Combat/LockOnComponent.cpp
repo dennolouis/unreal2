@@ -9,6 +9,9 @@
 #include "Interfaces/Enemy.h"
 #include "Engine/World.h"
 #include "PhysicsEngine/SphereElem.h"
+#include "Engine/OverlapResult.h"
+#include "GameFramework/PlayerController.h"
+#include "Camera/PlayerCameraManager.h"
 
 // Sets default values for this component's properties
 ULockOnComponent::ULockOnComponent()
@@ -46,30 +49,45 @@ void ULockOnComponent::ResumeCameraControl()
 
 void ULockOnComponent::StartLockOn(float Radius)
 {
-	FHitResult OutResult;
-	FVector CurrentLocation{ OwnerRef->GetActorLocation()};
-	FCollisionShape Sphere{ FCollisionShape::MakeSphere(Radius) };
-	FCollisionQueryParams IgnoreParams{
+	if (!IsValid(OwnerRef)) { return; }
+
+	const FVector CurrentLocation{ OwnerRef->GetActorLocation() };
+	const FCollisionQueryParams IgnoreParams{
 		FName {TEXT("Ignore Collision Params")},
 		false,
 		OwnerRef
 	};
 
-	bool bHasFoundtarget{ GetWorld()->SweepSingleByChannel(
-		OutResult,
-		CurrentLocation,
+	// Every enemy in range, not just the first hit, so the visibility rules can pick among them.
+	TArray<FOverlapResult> Overlaps;
+	GetWorld()->OverlapMultiByChannel(
+		Overlaps,
 		CurrentLocation,
 		FQuat::Identity,
 		ECollisionChannel::ECC_GameTraceChannel1,
-		Sphere,
+		FCollisionShape::MakeSphere(Radius),
 		IgnoreParams
-	) };
+	);
 
-	if (!bHasFoundtarget) { return; }
+	AActor* BestTarget{ nullptr };
+	double BestDistanceSquared{ TNumericLimits<double>::Max() };
+	for (const FOverlapResult& Overlap : Overlaps)
+	{
+		AActor* Candidate{ Overlap.GetActor() };
+		if (!IsValid(Candidate) || Candidate == BestTarget || !IsLockOnCandidateVisible(Candidate)) { continue; }
 
-	if (!OutResult.GetActor()->Implements<UEnemy>()) { return; }
+		const double DistanceSquared{ FVector::DistSquared(CurrentLocation, Candidate->GetActorLocation()) };
+		if (DistanceSquared < BestDistanceSquared)
+		{
+			BestTarget = Candidate;
+			BestDistanceSquared = DistanceSquared;
+		}
+	}
 
-	CurrentTargetActor = OutResult.GetActor();
+	if (!BestTarget) { return; }
+
+	CurrentTargetActor = BestTarget;
+	TimeTargetNotVisible = 0.0f;
 
 	if (!bIsSideScroller)
 	{
@@ -153,6 +171,20 @@ void ULockOnComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActo
 		return;
 	}
 
+	if (IsLockOnCandidateVisible(CurrentTargetActor))
+	{
+		TimeTargetNotVisible = 0.0f;
+	}
+	else
+	{
+		TimeTargetNotVisible += DeltaTime;
+		if (TimeTargetNotVisible >= LostSightBreakTime)
+		{
+			EndLockOn();
+			return;
+		}
+	}
+
 	if (!bIsSideScroller && bCameraControlEnabled)
 	{
 		TargetLocation.Z -= 125; //adjusting so the camera looks more downward
@@ -203,12 +235,71 @@ void ULockOnComponent::FindNearbyTargets()
 		// Skip the current target
 		if (HitActor == CurrentTargetActor) { continue; }
 
-		// Only add valid enemies
-		if (HitActor && HitActor->Implements<UEnemy>())
+		// Only add enemies the player can actually see
+		if (HitActor && !NearbyTargets.Contains(HitActor) && IsLockOnCandidateVisible(HitActor))
 		{
 			NearbyTargets.Add(HitActor);
 		}
 	}
+}
+
+bool ULockOnComponent::IsLockOnCandidateVisible(AActor* Candidate) const
+{
+	if (!IsValid(Candidate) || !Candidate->Implements<UEnemy>()) { return false; }
+
+	if (bRequireOnScreen && !IsOnScreen(Candidate)) { return false; }
+
+	if (bRequireLineOfSight && !HasLineOfSight(Candidate)) { return false; }
+
+	return true;
+}
+
+bool ULockOnComponent::IsOnScreen(const AActor* Candidate) const
+{
+	if (!IsValid(Controller)) { return true; }
+
+	int32 ViewportWidth{ 0 };
+	int32 ViewportHeight{ 0 };
+	Controller->GetViewportSize(ViewportWidth, ViewportHeight);
+	if (ViewportWidth <= 0 || ViewportHeight <= 0) { return true; }
+
+	FVector2D ScreenPosition;
+	// Fails when the point is behind the camera.
+	if (!Controller->ProjectWorldLocationToScreen(Candidate->GetActorLocation(), ScreenPosition, true)) { return false; }
+
+	const double MarginX{ ViewportWidth * ScreenEdgeMargin };
+	const double MarginY{ ViewportHeight * ScreenEdgeMargin };
+	return ScreenPosition.X >= MarginX && ScreenPosition.X <= ViewportWidth - MarginX
+		&& ScreenPosition.Y >= MarginY && ScreenPosition.Y <= ViewportHeight - MarginY;
+}
+
+bool ULockOnComponent::HasLineOfSight(const AActor* Candidate) const
+{
+	if (!IsValid(Controller) || !Controller->PlayerCameraManager) { return true; }
+
+	const FVector CameraLocation{ Controller->PlayerCameraManager->GetCameraLocation() };
+
+	FCollisionQueryParams Params{ FName{ TEXT("LockOnLineOfSight") }, false, OwnerRef };
+	Params.AddIgnoredActor(Candidate);
+
+	// Weapons and other actors attached to the player or the enemy must not hide the enemy.
+	TArray<AActor*> AttachedActors;
+	OwnerRef->GetAttachedActors(AttachedActors, false, true);
+	Params.AddIgnoredActors(AttachedActors);
+	AttachedActors.Reset();
+	Candidate->GetAttachedActors(AttachedActors, false, true);
+	Params.AddIgnoredActors(AttachedActors);
+
+	// Only level geometry (walls, floors, pillars) hides an enemy. Pawns are left out so a nearer
+	// enemy does not hide the one behind it, and moving props so they don't flicker the lock.
+	FCollisionObjectQueryParams ObjectParams;
+	ObjectParams.AddObjectTypesToQuery(ECC_WorldStatic);
+
+	FHitResult Hit;
+	const bool bBlocked{ GetWorld()->LineTraceSingleByObjectType(
+		Hit, CameraLocation, Candidate->GetActorLocation(), ObjectParams, Params) };
+
+	return !bBlocked;
 }
 
 AActor* ULockOnComponent::FindNextTarget(float DirectionAngle)

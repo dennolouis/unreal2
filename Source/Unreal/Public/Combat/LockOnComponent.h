@@ -83,7 +83,34 @@ protected:
     UPROPERTY(EditAnywhere, BlueprintReadWrite)
     float MinLockOnPitch{ -60.0f };
 
+    // Only lock onto (or switch to) enemies whose position is inside the screen.
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lock On|Visibility")
+    bool bRequireOnScreen{ true };
+
+    // Only lock onto (or switch to) enemies the camera can see, i.e. not behind walls.
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lock On|Visibility")
+    bool bRequireLineOfSight{ true };
+
+    // Fraction of the screen at each edge that counts as off-screen (0.05 = 5%).
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lock On|Visibility", meta = (ClampMin = "0.0", ClampMax = "0.45"))
+    float ScreenEdgeMargin{ 0.05f };
+
+    // Seconds the current target may stay off-screen or out of sight before the lock breaks.
+    // Keeps the lock through brief occlusion (a pillar, a big attack) instead of flickering off.
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lock On|Visibility", meta = (ClampMin = "0.0"))
+    float LostSightBreakTime{ 1.0f };
+
+    // True if Candidate is an enemy that passes the on-screen and line-of-sight rules.
+    UFUNCTION(BlueprintPure, Category = "Lock On|Visibility")
+    bool IsLockOnCandidateVisible(AActor* Candidate) const;
+
 private:
+    // How long the current target has been off-screen or out of sight.
+    float TimeTargetNotVisible{ 0.0f };
+
+    bool IsOnScreen(const AActor* Candidate) const;
+
+    bool HasLineOfSight(const AActor* Candidate) const;
     // Array of nearby valid targets
     TArray<AActor*> NearbyTargets;
 

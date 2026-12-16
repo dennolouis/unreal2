@@ -512,7 +512,6 @@ void UCombatComponent::PlayTeleportSpecialAttack()
 void UCombatComponent::ResetComboCounter()
 {
 	ComboCounter = 0;
-	HeavyComboCounter = 0;
 	EndAirAttackSuspension();
 }
 

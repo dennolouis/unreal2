@@ -4,6 +4,7 @@
 #include "Characters/AI/BTS_PlayerDistance.h"
 #include "AIController.h"
 #include "BehaviorTree/BlackboardComponent.h"
+#include "Characters/AI/AILineOfSight.h"
 
 void UBTS_PlayerDistance::TickNode(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory, float DeltaSeconds)
 {
@@ -30,4 +31,11 @@ void UBTS_PlayerDistance::TickNode(UBehaviorTreeComponent& OwnerComp, uint8* Nod
 	};
 
 	Blackboard->SetValueAsFloat(TEXT("Distance"), Distance);
+
+	// Optional key: add a Bool named HasLineOfSight to the blackboard to use it in decorators.
+	static const FName LineOfSightKey{ TEXT("HasLineOfSight") };
+	if (Blackboard->GetKeyID(LineOfSightKey) != FBlackboard::InvalidKey)
+	{
+		Blackboard->SetValueAsBool(LineOfSightKey, CalamityAI::HasLineOfSight(OwnedPawn, PlayerPawn));
+	}
 }

@@ -39,6 +39,15 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Summon|Grux", meta = (ClampMin = "0.0"))
 	float GruxSpecialGageCost{ 25.0f };
 
+	// Id the Grux is unlocked under in the player's UCalamityEssenceComponent (see UEssenceDropComponent).
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Summon|Grux")
+	FName GruxSummonId{ TEXT("Grux") };
+
+	// When on, the Grux can only be summoned after its essence has been reclaimed.
+	// Off by default so existing test levels keep working without a stone and essence drop placed.
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Summon")
+	bool bRequireEssenceUnlock{ false };
+
 	// Spawns the Grux and starts its charge. Returns false if it could not be summoned.
 	UFUNCTION(BlueprintCallable, Category = "Summon|Grux")
 	bool TrySummonGruxCharge();

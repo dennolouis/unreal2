@@ -17,6 +17,10 @@ class UNREAL_API UBTT_RangeAttack : public UBTTaskNode
 	UPROPERTY(EditAnywhere)
 	UAnimMontage* AnimMontage;
 
+	// Don't fire unless the player is in sight (no shooting through walls). The task fails instead.
+	UPROPERTY(EditAnywhere)
+	bool bRequireLineOfSight{ true };
+
 	double Threshold{ 0.9 };
 
 
