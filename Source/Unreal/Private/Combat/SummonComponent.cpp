@@ -1,6 +1,7 @@
 // Fill out your copyright notice in the Description page of Project Settings.
 
 #include "Combat/SummonComponent.h"
+#include "Calamity/CalamityEssenceComponent.h"
 #include "Characters/Summons/GruxChargeSummon.h"
 #include "Characters/StatsComponent.h"
 #include "Combat/LockOnComponent.h"
@@ -29,6 +30,16 @@ bool USummonComponent::TrySummonGruxCharge()
 	{
 		UE_LOG(LogTemp, Error, TEXT("[Summon] GruxSummonClass is not set on %s"), *OwnerCharacter->GetName());
 		return false;
+	}
+
+	if (bRequireEssenceUnlock)
+	{
+		const UCalamityEssenceComponent* Essence{ OwnerCharacter->FindComponentByClass<UCalamityEssenceComponent>() };
+		if (!Essence || !Essence->IsSummonUnlocked(GruxSummonId))
+		{
+			UE_LOG(LogTemp, Log, TEXT("[Summon] Grux not reclaimed yet (summon id %s)"), *GruxSummonId.ToString());
+			return false;
+		}
 	}
 
 	IMainplayer* PlayerRef{ Cast<IMainplayer>(OwnerCharacter) };

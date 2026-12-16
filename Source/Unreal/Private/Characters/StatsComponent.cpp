@@ -168,7 +168,14 @@ void UStatsComponent::EnableRegen()
 
 float UStatsComponent::GetStatPercentage(EStat Current, EStat Max)
 {
-	return Stats[Current] / Stats[Max];
+	// FindRef instead of operator[]: a stat missing from the map would assert.
+	const float MaxValue{ Stats.FindRef(Max) };
+	if (MaxValue <= 0.0f)
+	{
+		return 0.0f;
+	}
+
+	return Stats.FindRef(Current) / MaxValue;
 }
 
 float UStatsComponent::GetStat(EStat Stat)
