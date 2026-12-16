@@ -34,6 +34,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Talk", meta = (ClampMin = "1.0"))
 	float WalkAwayFactor{ 1.5f };
 
+	// Placeholder UI: prints each line on screen (non-Shipping builds) until a dialogue widget listens to OnTalkLine.
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Talk")
+	bool bShowLinesOnScreen{ false };
+
 	UPROPERTY(BlueprintAssignable, Category = "Talk")
 	FOnTalkLineSignature OnTalkLineDelegate;
 

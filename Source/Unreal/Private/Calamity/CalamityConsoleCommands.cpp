@@ -5,6 +5,7 @@
 
 #include "Calamity/CalamityEssenceComponent.h"
 #include "Calamity/CalamityProgressSubsystem.h"
+#include "Calamity/TalkComponent.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
@@ -150,6 +151,33 @@ namespace CalamityConsole
 			}
 
 			UE_LOG(LogTemp, Log, TEXT("[Calamity] Jumped to Act 1 sequence %d"), Sequence);
+		}));
+
+	static FAutoConsoleCommandWithWorldAndArgs TalkCommand(
+		TEXT("Calamity.Talk"),
+		TEXT("Talks to the nearest NPC, or shows the next line, with lines printed on screen. ")
+		TEXT("Adds a TalkComponent to the player if it has none. Stand-in for a Talk input."),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			APawn* Player{ World ? UGameplayStatics::GetPlayerPawn(World, 0) : nullptr };
+			if (!Player)
+			{
+				return;
+			}
+
+			UTalkComponent* Talk{ Player->FindComponentByClass<UTalkComponent>() };
+			if (!Talk)
+			{
+				Talk = NewObject<UTalkComponent>(Player, TEXT("TalkComponent_Console"));
+				Player->AddInstanceComponent(Talk);
+				Talk->RegisterComponent();
+			}
+
+			Talk->bShowLinesOnScreen = true;
+			if (!Talk->Interact())
+			{
+				UE_LOG(LogTemp, Log, TEXT("[Calamity] Nobody within %.0fcm has anything to say"), Talk->TalkRadius);
+			}
 		}));
 
 	static FAutoConsoleCommandWithWorldAndArgs ResetCommand(

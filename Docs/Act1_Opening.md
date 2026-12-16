@@ -15,6 +15,7 @@ All of these are in `Source/Unreal/{Public,Private}/Calamity/`.
 | `UStoryPresenceComponent` | Shows its actor only while a condition is met. Otherwise the actor is hidden with no collision, and a pawn's movement and AI are paused | Corin until he leaves, the traveler after the attack, the stone after the beast dies, the road east after the offer |
 | `AStoryTrigger` | A box that sets flags when Asha walks in (while its condition is met) | Going home at dusk, reaching the outskirts |
 | `AEncounterDirector` | Spawns waves of enemies, waits until each wave is dead, then sets a flag | The ridge hunt, the attack on Lastlight, the opening beast |
+| `AStoryNPC` | A standing NPC: body mesh, name tag, `Dialogue` (NPCDialogueComponent) and `Presence` (StoryPresenceComponent) | Simple NPCs. Characters that walk can take the same two components instead |
 | `UTalkComponent` | The player's side of conversations: talks to the nearest NPC, steps lines, ends the conversation when she walks away | On BP_MainCharacter, with one input bound to `Interact` |
 | `UTravelerDialogueComponent` | The checkpoint traveler (unchanged) | Rows can now also wait for a story flag (`RequiredFlag`) |
 
@@ -64,9 +65,30 @@ To hook it up in BP_MainCharacter, bind an input (for example summon + jump) to 
 - Maren is a placeholder name.
 - The hunt's enemy, the attack's waves, and the beast's look are placeholders until there is art.
 
+## Placeholders (replace when there is budget for art)
+
+Everything temporary has `Placeholder` in its name. The assets are in `Content/Placeholders/Act1/`.
+
+| Placeholder | Stands in for | What to do with it |
+|---|---|---|
+| `DT_Act1Conversations_Placeholder` | The Act 1 script, imported from `Concept/Dialogue/DT_Act1Conversations.csv` | Re-import once the lines are final |
+| `BP_Corin_Placeholder` | Corin: an `AStoryNPC` cylinder, hidden once `Act1.CorinLeft` is set | Give the real Corin the same `NPCId` (Corin), table and presence |
+| `BP_Maren_Placeholder` | Maren, the villager (`NPCId` Villager) | Same for the real villager |
+| `BP_TravelerAct1_Placeholder` | The traveler during the Act 1 scenes, present from `Act1.TravelerFound` | Merge with the real traveler (`NPCId` Traveler) |
+| `UTalkComponent::bShowLinesOnScreen` and `Calamity.Talk` | The dialogue widget and the Talk input | Build a dialogue widget on `OnTalkLine` / `OnTalkEnded` and bind an input to `Interact` |
+
+ArenaSandbox has a rough Act 1 run in the Outliner folder `Placeholders/Act1`, along the PlayerStart's facing:
+- `Corin_Placeholder` (400) and `Maren_Placeholder` (700).
+- `AshasDoor_Trigger_Placeholder` (1000), which needs `Act1.CorinGaveGift`.
+- `LastlightAttack_Encounter_Placeholder` (1400): two waves of BP_BasicSkeleton on `Act1.AttackBegan`, ending with `Act1.AttackRepelled`.
+- `TravelerAct1_Placeholder` next to `Stone_Lastlight_Placeholder`. The stone's `ConversationOnFuse` points at him.
+
+To try it in PIE: walk up to Corin and run `Calamity.Talk` repeatedly. Run `Calamity.Act1.JumpTo 3` to start the attack, or `Calamity.Act1.JumpTo 5` and then walk into the stone for the awakening scene.
+
 ## Testing (console, non-Shipping builds)
 
 - `Calamity.Act1.JumpTo <1-6>` sets the flags as they are at the start of that sequence. 6 also gives the first stone and the Grux. It only adds progress, so run `Calamity.ResetProgress` first to go back.
 - `Calamity.SetFlag <Flag> [Flag...]` and `Calamity.ClearFlag <Flag>` change single flags.
+- `Calamity.Talk` talks to the nearest NPC, or shows the next line, with the lines printed on screen. It stands in for a Talk input.
 - `Calamity.Dump` lists the story flags along with stones and summons.
 - Automation tests: `Calamity.Story.*`, `Calamity.Dialogue.NPC` and `Calamity.Dialogue.Act1Content`. See `Docs/Testing.md`.

@@ -1,6 +1,7 @@
 // Fill out your copyright notice in the Description page of Project Settings.
 
 #include "Calamity/TalkComponent.h"
+#include "Engine/Engine.h"
 #include "EngineUtils.h"
 #include "GameFramework/Actor.h"
 
@@ -119,6 +120,15 @@ void UTalkComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorC
 
 void UTalkComponent::HandleLine(const FConversationLine& Line)
 {
+#if !UE_BUILD_SHIPPING
+	if (bShowLinesOnScreen && GEngine)
+	{
+		// One key, so each line replaces the last.
+		GEngine->AddOnScreenDebugMessage(static_cast<uint64>(GetUniqueID()), 30.0f, FColor::White,
+			FString::Printf(TEXT("%s: %s   [Calamity.Talk for more]"), *Line.Speaker.ToString(), *Line.Text.ToString()));
+	}
+#endif
+
 	OnTalkLineDelegate.Broadcast(Line);
 }
 
@@ -152,6 +162,12 @@ void UTalkComponent::EndTalk()
 	Unbind();
 	if (bWasTalking)
 	{
+#if !UE_BUILD_SHIPPING
+		if (bShowLinesOnScreen && GEngine)
+		{
+			GEngine->RemoveOnScreenDebugMessage(static_cast<uint64>(GetUniqueID()));
+		}
+#endif
 		OnTalkEndedDelegate.Broadcast();
 	}
 }
