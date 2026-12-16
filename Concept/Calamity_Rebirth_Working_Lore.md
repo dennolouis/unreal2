@@ -3,7 +3,66 @@
 
 **Project:** Calamity: Rebirth  
 **Studio:** Declare Interactive  
-**Status:** Early narrative concept — ideas in this document are provisional.
+**Status:** Early narrative concept. Section 0 lists locked decisions; everything else is provisional unless it says otherwise.
+
+---
+
+## 0. Locked decisions (2026-12-16)
+
+These were settled in a design review and override anything that conflicts with them further down.
+
+### Names (placeholders, but use them)
+- **Protagonist:** Asha. Reads as "ash"; means "hope" in Sanskrit.
+- **Older brother:** Corin.
+- **Home settlement:** Lastlight.
+
+### Backstory
+- Asha and Corin's parents were killed by creatures when Asha was small. That is why Corin became Lastlight's protector, and why his protectiveness of Asha runs deep.
+- Corin's resistance to corruption comes from Asha. Growing up beside a dormant god, he was slowly hardened by her latent essence. His fitness as a vessel exists *because of* their bond, and he has always half-sensed that something about her is different.
+- In the present day, Aureon is still faintly worshipped as the god who "saved the world from Calamity." His black-and-gold obelisks are treated as holy wards. The traveler's lie leans on this common belief.
+
+### The stones
+- The stones are **sealed against gods**: that is how the original sealing worked. Aureon can carry a stone but cannot absorb it.
+- In Sequence 4, Aureon was carrying a stone to Corin, his intended vessel. The beast was drawn to the stone's essence, not to Aureon. His "Wait, don't—" is real panic: the wrong person just took his vessel's power.
+- There are **three stones**:
+  1. **Lastlight and the Outskirts** (opening).
+  2. **The Shattered Expanse**, guarded by a corrupted non-god boss.
+  3. **The Forgotten Temple**, which is the time god's temple. The Temple and the "Domain of Time" are now one region.
+- **Aureon's Domain** holds no stone. It is the finale.
+
+### Aureon
+- **Endgame:** once Asha has gathered all three stones, Aureon intends to pull the essence out of her, pour it into Corin, and control Corin as a puppet.
+- **Knowledge of Asha:** he suspects her when she absorbs the first stone and becomes certain partway through the journey, at a moment the player can later identify. His questions to her grow sharper from then on.
+- **Presence in play:** the traveler waits at checkpoints (`BP_Checkpoint`) rather than travelling beside Asha. Checkpoints carry his lore, his daughter stories, and his slips.
+- **The daughter lie gives itself away through three slips:**
+  1. He gives the daughter's age differently at two checkpoints.
+  2. He describes her in the language of order and obedience ("she always kept her place").
+  3. After the identity reveal he cannot remember the name he gave her. This lands right before he drops the disguise.
+
+### Corin
+- Asha never sees him leave. Sequence 2 shows only clues: he is distracted, he watches the tree line, he gives her something without explaining.
+- Aureon's directed creatures catch him soon after he leaves, and he is held in Aureon's Domain.
+- He breaks free once, because Aureon's control is incomplete, and leaves a trace mid-game (a letter or a mark). That is how the player learns he left on purpose.
+
+### The time god
+- During the original conflict it helped seal Calamity, because it believed Aureon. It has guarded the sealed memories ever since.
+- It fights Asha to protect that history. Defeating it releases the memory of the betrayal.
+
+### The reveals (stacked, end of Act 2)
+1. **Identity:** after the time god falls, the betrayal memory plays from Calamity's point of view. Asha sees Aureon's true form and realizes the eyes she is looking through are her own.
+2. **Aureon:** Asha returns to the checkpoint with stone 3. The traveler sees that the memory has broken through, drops the disguise, and takes her to his Domain. Act 3 begins.
+
+### Asha's power
+- **Memory:** she recovers Calamity's past in fragments that grow with each stone. They come as flashes during summons and near ancient sites, never as full recall. She chooses who to be as Asha, not as Calamity remembering who she was.
+- **The mark:** the glowing ember cracks on her forearm spread with each stone (story progress) and pulse with the special gauge (combat state). Creatures react more strongly as the mark grows.
+- **First summon:** the beast she kills to save the traveler in Sequence 4. It has a traversal use (leap boost or ledge pull), so the opening teaches both roles of the summon system.
+
+### Structure and scope
+- 3 stones, 4 regions, 2 god bosses (the time god, then Aureon). The other gods in Section 9 are lore only, or a stretch goal.
+- **One authored ending.** The final choice is Asha's in the story, not a player menu.
+
+### Concept art
+- The images in `Concept/` are mood references (tone, palette, how the ruins are built), not the style target. No AI-generated art ships in the game.
 
 ---
 
@@ -73,9 +132,9 @@ A possible version of events is that the brother notices that the creatures appe
 
 To protect the settlement and his sister, he deliberately leaves and draws the creatures away. He does not tell his sister because he expects she would try to follow him.
 
-The protagonist initially interprets his disappearance as a consequence of the attack. The truth—that he left to protect her—can be discovered later.
+The protagonist initially interprets his disappearance as a consequence of the attack. The truth—that he left to protect her—is discovered later.
 
-This detail is a working idea, not yet a locked plot point.
+**Locked (see Section 0):** he left on purpose, was caught by Aureon's creatures soon after, and is held in Aureon's Domain.
 
 ## 5. Aureon — God of Control and Order
 
@@ -107,7 +166,7 @@ He decides to guide her toward the remaining stones. He tells her that collectin
 
 The truth is that gathering the stones restores Calamity's essence. Aureon intends to use the restored power for his own purposes.
 
-Aureon's precise endgame—whether he intends to possess Calamity, control her directly, or use another vessel—still needs to be decided.
+**Locked endgame (see Section 0):** once all three stones are gathered, he pulls the essence out of her and pours it into the brother, then controls the brother as a puppet.
 
 ## 6. Calamity — Goddess of Destruction and Rebirth
 
@@ -137,8 +196,8 @@ The opening should first establish the protagonist's ordinary life and her relat
 ### Sequence 2: Signs of danger
 
 - Strange creatures begin appearing more frequently.
-- The brother notices that the creatures seem to be searching for something—or someone.
-- He realizes they are following him and decides to leave to draw them away from the settlement.
+- The player sees only clues: the brother is distracted, watches the tree line, and gives his sister something without explaining.
+- (Off-screen, revealed later: he has realized the creatures are following him and leaves to draw them away from the settlement.)
 - He does not explain his decision to his sister.
 
 ### Sequence 3: The attack
@@ -217,6 +276,8 @@ The following are proposals, not established canon.
 
 ### A God of Time — Time, Memory, and Consequence
 
+**Locked (see Section 0):** helped seal Calamity, guards the sealed memories, lives in the Forgotten Temple, and holds stone 3. The options below are kept for reference.
+
 **Proposed role:** A god who preserves or governs the flow of time, memories, and historical events.
 
 **Possible motivation for fighting the protagonist:** The god knows that restoring Calamity could disrupt the timeline or release events that were deliberately sealed away. It may initially oppose the protagonist to prevent a catastrophe. Alternatively, it could be protecting a version of history that conceals the gods' betrayal.
@@ -291,8 +352,7 @@ This makes summons part of the world's physical logic as well as its combat syst
 |---|---|---|
 | The Settlement and Outskirts | Poor village, forest paths, defensive walls | Rooftops, ladders, watchtowers, cliffs, bridges |
 | The Shattered Expanse | Ruined civilization affected by Calamity | Collapsed buildings, broken bridges, fractured terrain |
-| The Forgotten Temple | Ancient religious architecture | Tall columns, balconies, moving mechanisms, vertical chambers |
-| The Domain of Time | Repeating architecture and suspended celestial machinery | Platforms that shift, rewind, appear, or change position |
+| The Forgotten Temple (the time god's temple) | Ancient religious architecture, repeating architecture and suspended celestial machinery | Tall columns, balconies, vertical chambers; platforms that shift, rewind, appear, or change position |
 | Aureon's Domain | Monumental symmetrical architecture | Moving walls, ordered mechanisms, controlled hazards, vertical structures |
 
 ### Traversal design rule
@@ -319,44 +379,37 @@ The goal is to make the eventual revelations feel earned. Players should be able
 
 These questions should be answered before the plot is treated as finalized.
 
+Questions answered in Section 0 have been removed from this list.
+
 ### Protagonist and brother
-- What happened to their parents?
-- How old are the siblings, and what is their relationship like?
-- Does the brother leave before the attack, or is his departure only revealed later?
-- What makes him compatible with Calamity's essence?
-- Where does Aureon intend to take him, and what does he plan to do with him?
+- How old are the siblings, and what is their relationship like day to day?
+- What does Corin give Asha before he leaves, and what does it turn out to mean?
+- What does Corin's mid-game trace look like (letter, mark, something else), and where is it found?
 
 ### Aureon
 - How did he begin recovering his power?
-- How much influence does he have over corrupted creatures?
-- Does he know the protagonist is Calamity from the beginning?
-- Does he discover her identity after she absorbs the first stone?
-- Does he want to possess Calamity, control her directly, or use the brother as an intermediary?
+- At which exact moment does he become certain Asha is Calamity?
 - What does he ultimately want the world to become?
 
 ### Calamity and the gods
-- What exactly happened during Aureon's betrayal?
-- Which gods helped seal Calamity, and why?
-- Which gods opposed Aureon?
+- What exactly happened during Aureon's betrayal? (The time god's memory has to show it.)
+- Which other gods helped seal Calamity, and why? Which opposed Aureon?
 - What happened to the gods after the sealing?
-- Does Calamity remember her previous existence?
 - Was Calamity's original destruction intentional, accidental, or a consequence of her nature?
 
 ### The journey
-- How many stones are there?
-- What is required to find or activate each one?
-- Does every stone correspond to a region, a boss, or a major story revelation?
-- When does the protagonist discover her identity?
-- When does Aureon reveal himself?
-- What happens to the brother?
-- What choice does the protagonist make at the end?
+- What is required to find or activate each stone?
+- Who is the corrupted non-god boss guarding stone 2?
+- Which further summons does Asha gain, and what traversal does each one unlock?
+- **The ending:** what choice does Asha make in the finale?
+- **Corin's fate:** does he survive the finale, and in what state?
 
 ---
 
 ## 13. Current narrative direction in one paragraph
 
-A young woman from a poor settlement has spent her life helping protect her home from dangerous creatures, while relying on her older brother, the village's primary protector. When strange monsters attack and her brother disappears, she encounters a mysterious traveler and saves him from a powerful beast. She accidentally absorbs an ancient stone containing the essence of Calamity, along with the remnants of the creature she defeats. The traveler tells her a history of an ancient goddess whose power was scattered throughout the world and offers to help her find her brother by collecting the remaining stones. Unbeknownst to her, the traveler is Aureon, the god of control and order, who betrayed Calamity long ago and is now manipulating the protagonist into restoring the power he hopes to control. The greatest secret is that the protagonist is not merely compatible with Calamity's essence: she is Calamity reborn.
+Asha, a young woman from the poor settlement of Lastlight, has spent her life helping protect her home from dangerous creatures, while relying on her older brother Corin, the village's protector since creatures killed their parents. When strange monsters attack and Corin disappears, she encounters a mysterious traveler and saves him from a powerful beast. She accidentally absorbs the ancient stone he was carrying, which holds the essence of Calamity, along with the remnants of the creature she defeated. The traveler tells her a history of an ancient goddess whose power was scattered throughout the world and offers to help her find her brother by collecting the remaining stones. Unbeknownst to her, the traveler is Aureon, the god of control and order, who betrayed Calamity long ago. He means to have Asha gather all three stones, then tear the restored essence out of her and pour it into Corin, whom he holds captive, to make Corin his puppet. The greatest secret is that Asha is not merely compatible with Calamity's essence: she is Calamity reborn.
 
 ---
 
-**Document note:** This is a working foundation, not a finalized script or canon. Keep confirmed ideas separate from proposals as the story develops. The names, domains, motivations, and boss concepts for the additional gods are placeholders until they are deliberately chosen.
+**Document note:** This is a working foundation, not a finalized script or canon. Keep confirmed ideas separate from proposals as the story develops. The names, domains, motivations, and boss concepts for the additional gods are placeholders until they are deliberately chosen. Sections 1–11 still say "the protagonist" and "the brother"; they mean Asha and Corin.

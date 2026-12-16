@@ -1,2 +1,9 @@
 *.uasset filter=lfs diff=lfs merge=lfs -text
 *.umap filter=lfs diff=lfs merge=lfs -text
+
+# Concept art and reference images
+Concept/**/*.jpg filter=lfs diff=lfs merge=lfs -text
+Concept/**/*.jpeg filter=lfs diff=lfs merge=lfs -text
+Concept/**/*.png filter=lfs diff=lfs merge=lfs -text
+Concept/**/*.psd filter=lfs diff=lfs merge=lfs -text
+Concept/**/*.webp filter=lfs diff=lfs merge=lfs -text
