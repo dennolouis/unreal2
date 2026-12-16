@@ -49,6 +49,7 @@ public:
 	bool RecordDialogue(FName RowName);
 
 	// Clears all progress and deletes the save slot, e.g. when starting a new game.
+	// With bAutosave off the save slot on disk is left untouched.
 	UFUNCTION(BlueprintCallable, Category = "Calamity|Progress")
 	void ResetProgress();
 

@@ -68,7 +68,8 @@ void UCalamityProgressSubsystem::ResetProgress()
 	UnlockedSummons.Reset();
 	SeenDialogue.Reset();
 
-	if (UGameplayStatics::DoesSaveGameExist(SaveSlotName, 0))
+	// With autosave off nothing was read from disk, so leave the save alone (e.g. a reset in PIE or a test).
+	if (bAutosave && UGameplayStatics::DoesSaveGameExist(SaveSlotName, 0))
 	{
 		UGameplayStatics::DeleteGameInSlot(SaveSlotName, 0);
 	}

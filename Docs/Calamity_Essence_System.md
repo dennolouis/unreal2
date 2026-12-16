@@ -45,5 +45,5 @@ ArenaSandbox has one of each in the Outliner folder `Placeholders`: `Stone_Lastl
 - `Calamity.GiveStone [Id]` absorbs a stone.
 - `Calamity.UnlockSummon Grux` unlocks a summon.
 - `Calamity.Dump` logs stones, summons and the mark values.
-- `Calamity.ResetProgress` clears everything (reload the level to respawn stones).
+- `Calamity.ResetProgress` clears everything (reload the level to respawn stones). It deletes the save file only when saving is on (`Calamity.SaveInPIE 1` in the editor).
 - `Calamity.SaveInPIE 1` turns on saving to disk in the editor. It's off by default, so each PIE run starts fresh.
