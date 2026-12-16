@@ -32,6 +32,11 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Calamity")
 	bool bRequiresStone{ true };
 
+	// Release automatically when the owner's health first reaches zero. Turn off for multi-phase bosses
+	// (health hits zero at the end of phase one) and call ReleaseEssence from the real death instead.
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Calamity")
+	bool bReleaseOnZeroHealth{ true };
+
 	// Mist spawned at the creature when its essence leaves it.
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Calamity")
 	TObjectPtr<UNiagaraSystem> MistEffect;

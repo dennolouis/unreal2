@@ -16,8 +16,19 @@ void UEssenceDropComponent::BeginPlay()
 {
 	Super::BeginPlay();
 
+	if (!bReleaseOnZeroHealth)
+	{
+		return;
+	}
+
 	if (UStatsComponent* Stats = GetOwner()->FindComponentByClass<UStatsComponent>())
 	{
+		if (Stats->bHasPhaseTwo)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("[Calamity] %s has a phase two: essence will release when phase one ends. Turn off bReleaseOnZeroHealth and call ReleaseEssence at the real death."),
+				*GetOwner()->GetName());
+		}
+
 		Stats->OnZeroHealthDelegate.AddDynamic(this, &UEssenceDropComponent::HandleOwnerZeroHealth);
 	}
 	else
