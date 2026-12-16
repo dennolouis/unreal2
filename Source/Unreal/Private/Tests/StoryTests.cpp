@@ -7,6 +7,7 @@
 #include "Calamity/CalamityProgressSubsystem.h"
 #include "Calamity/EncounterDirector.h"
 #include "Calamity/StoryCondition.h"
+#include "Calamity/StoryEventComponent.h"
 #include "Calamity/StoryPresenceComponent.h"
 #include "Calamity/StoryTrigger.h"
 #include "Characters/StatsComponent.h"
@@ -505,6 +506,78 @@ void FEncounterSpec::Define()
 		AddExpectedMessage(TEXT("has a spawn with no EnemyClass"), ELogVerbosity::Warning);
 		const AEncounterDirector* Director{ SpawnDirector({ MakeWave(1, 0.0f, nullptr) }, {}) };
 		TestEqual(TEXT("State"), Director->GetState(), EEncounterState::Completed);
+	});
+}
+
+BEGIN_DEFINE_SPEC(FStoryEventSpec, "Calamity.Story.Event", CalamityTestFlags)
+	TUniquePtr<FCalamityTestWorld> TestWorld;
+	UCalamityProgressSubsystem* Progress{ nullptr };
+
+	UStoryEventComponent* AddEvent(bool bFireIfAlreadySet = true)
+	{
+		AActor* Owner{ TestWorld->SpawnMarker() };
+		UStoryEventComponent* Event{ NewObject<UStoryEventComponent>(Owner) };
+		Event->Flags = { CalamityStoryTest::FlagA };
+		Event->bFireForFlagsAlreadySet = bFireIfAlreadySet;
+		Owner->AddInstanceComponent(Event);
+		Event->RegisterComponent();
+		return Event;
+	}
+END_DEFINE_SPEC(FStoryEventSpec)
+
+void FStoryEventSpec::Define()
+{
+	using namespace CalamityStoryTest;
+
+	BeforeEach([this]()
+	{
+		TestWorld = MakeUnique<FCalamityTestWorld>();
+		Progress = TestWorld->GetProgress();
+	});
+
+	AfterEach([this]()
+	{
+		Progress = nullptr;
+		TestWorld.Reset();
+	});
+
+	It("fires when its flag is set", [this]()
+	{
+		const UStoryEventComponent* Event{ AddEvent() };
+		TestFalse(TEXT("Before"), Event->HasFired(FlagA));
+		Progress->SetStoryFlag(FlagA);
+		TestTrue(TEXT("After"), Event->HasFired(FlagA));
+	});
+
+	It("ignores other flags", [this]()
+	{
+		const UStoryEventComponent* Event{ AddEvent() };
+		Progress->SetStoryFlag(FlagB);
+		TestFalse(TEXT("Fired for A"), Event->HasFired(FlagA));
+		TestFalse(TEXT("Fired for B"), Event->HasFired(FlagB));
+	});
+
+	It("fires at load for a flag already set", [this]()
+	{
+		Progress->SetStoryFlag(FlagA);
+		TestTrue(TEXT("Fired"), AddEvent()->HasFired(FlagA));
+	});
+
+	It("stays quiet at load when told to", [this]()
+	{
+		Progress->SetStoryFlag(FlagA);
+		const UStoryEventComponent* Event{ AddEvent(false) };
+		TestTrue(TEXT("Counted as fired"), Event->HasFired(FlagA));
+	});
+
+	It("can fire again after a reset", [this]()
+	{
+		const UStoryEventComponent* Event{ AddEvent() };
+		Progress->SetStoryFlag(FlagA);
+		Progress->ResetProgress();
+		TestFalse(TEXT("After reset"), Event->HasFired(FlagA));
+		Progress->SetStoryFlag(FlagA);
+		TestTrue(TEXT("Set again"), Event->HasFired(FlagA));
 	});
 }
 
