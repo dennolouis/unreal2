@@ -58,9 +58,103 @@ namespace CalamityConsole
 			}
 		}));
 
+	static UCalamityProgressSubsystem* FindProgress(UWorld* World)
+	{
+		UGameInstance* GameInstance{ World ? World->GetGameInstance() : nullptr };
+		return UGameInstance::GetSubsystem<UCalamityProgressSubsystem>(GameInstance);
+	}
+
+	static FAutoConsoleCommandWithWorldAndArgs SetFlagCommand(
+		TEXT("Calamity.SetFlag"),
+		TEXT("Sets story flags, e.g. Calamity.SetFlag Act1.AttackBegan. Several can be given at once."),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			if (Args.IsEmpty())
+			{
+				UE_LOG(LogTemp, Warning, TEXT("[Calamity] Usage: Calamity.SetFlag <Flag> [Flag...]"));
+				return;
+			}
+
+			if (UCalamityProgressSubsystem* Progress = FindProgress(World))
+			{
+				for (const FString& Flag : Args)
+				{
+					Progress->SetStoryFlag(FName{ *Flag });
+				}
+			}
+		}));
+
+	static FAutoConsoleCommandWithWorldAndArgs ClearFlagCommand(
+		TEXT("Calamity.ClearFlag"),
+		TEXT("Clears story flags, e.g. Calamity.ClearFlag Act1.CorinLeft."),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			if (UCalamityProgressSubsystem* Progress = FindProgress(World))
+			{
+				for (const FString& Flag : Args)
+				{
+					if (!Progress->ClearStoryFlag(FName{ *Flag }))
+					{
+						UE_LOG(LogTemp, Warning, TEXT("[Calamity] Story flag %s was not set"), *Flag);
+					}
+				}
+			}
+		}));
+
+	// Story flags that are set by the time each Act 1 sequence starts (see Docs/Act1_Opening.md).
+	static const TArray<TArray<const TCHAR*>> Act1FlagsBySequence{
+		{},
+		{ TEXT("Act1.MetCorin"), TEXT("Act1.HuntDone") },
+		{ TEXT("Act1.CorinGaveGift"), TEXT("Act1.CorinLeft"), TEXT("Act1.AttackBegan") },
+		{ TEXT("Act1.AttackRepelled"), TEXT("Act1.CorinMissing"), TEXT("Act1.TravelerFound") },
+		{ TEXT("Act1.BeastSlain"), TEXT("Act1.TravelerThanked") },
+		{ TEXT("Act1.Awakened") },
+	};
+
+	static FAutoConsoleCommandWithWorldAndArgs Act1JumpToCommand(
+		TEXT("Calamity.Act1.JumpTo"),
+		TEXT("Sets the story up as it is at the start of an Act 1 sequence (1-6), e.g. Calamity.Act1.JumpTo 3 for the attack. ")
+		TEXT("From 6 the first stone and the Grux are given too. Only adds progress; use Calamity.ResetProgress first to go back."),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			const int32 Sequence{ Args.IsEmpty() ? 0 : FCString::Atoi(*Args[0]) };
+			if (Sequence < 1 || Sequence > Act1FlagsBySequence.Num())
+			{
+				UE_LOG(LogTemp, Warning, TEXT("[Calamity] Usage: Calamity.Act1.JumpTo <1-%d>"), Act1FlagsBySequence.Num());
+				return;
+			}
+
+			UCalamityProgressSubsystem* Progress{ FindProgress(World) };
+			if (!Progress)
+			{
+				return;
+			}
+
+			for (int32 Index{ 0 }; Index < Sequence; ++Index)
+			{
+				for (const TCHAR* Flag : Act1FlagsBySequence[Index])
+				{
+					Progress->SetStoryFlag(Flag);
+				}
+			}
+
+			// Sequence 6 (the offer) comes after the stone fused in Sequence 5.
+			if (Sequence >= 6 && !Progress->HasAbsorbedStone(TEXT("Stone_Lastlight")))
+			{
+				if (UCalamityEssenceComponent* Essence = FindPlayerEssence(World))
+				{
+					Essence->AbsorbStone(TEXT("Stone_Lastlight"));
+					const APawn* Player{ UGameplayStatics::GetPlayerPawn(World, 0) };
+					Essence->UnlockSummon(TEXT("Grux"), Player->GetActorLocation());
+				}
+			}
+
+			UE_LOG(LogTemp, Log, TEXT("[Calamity] Jumped to Act 1 sequence %d"), Sequence);
+		}));
+
 	static FAutoConsoleCommandWithWorldAndArgs ResetCommand(
 		TEXT("Calamity.ResetProgress"),
-		TEXT("Clears stones, summons and heard dialogue, and deletes the save slot. Reload the level to respawn stones."),
+		TEXT("Clears stones, summons, heard dialogue and story flags, and deletes the save slot. Reload the level to respawn stones."),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
 			UGameInstance* GameInstance{ World ? World->GetGameInstance() : nullptr };
@@ -73,7 +167,7 @@ namespace CalamityConsole
 
 	static FAutoConsoleCommandWithWorldAndArgs DumpCommand(
 		TEXT("Calamity.Dump"),
-		TEXT("Logs stones absorbed, summons unlocked and the current mark values."),
+		TEXT("Logs stones absorbed, summons unlocked, story flags and the current mark values."),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
 			UGameInstance* GameInstance{ World ? World->GetGameInstance() : nullptr };
@@ -88,6 +182,13 @@ namespace CalamityConsole
 			{
 				Summons += Summon.ToString() + TEXT(" ");
 			}
+
+			FString Flags;
+			for (const FName& Flag : Progress->GetStoryFlags())
+			{
+				Flags += Flag.ToString() + TEXT(" ");
+			}
+			UE_LOG(LogTemp, Log, TEXT("[Calamity] StoryFlags=[ %s]"), *Flags);
 
 			const UCalamityEssenceComponent* Essence{ FindPlayerEssence(World) };
 			UE_LOG(LogTemp, Log, TEXT("[Calamity] Stones=%d Summons=[ %s] MarkSpread=%.2f MarkPulse=%.2f"),

@@ -148,6 +148,16 @@ void FTravelerDialogueSpec::Define()
 			TestEqual(TEXT("2nd"), SpeakOnce(), FName{ TEXT("Slip") });
 		});
 
+		It("wait for RequiredFlag", [this]()
+		{
+			FTravelerDialogueRow Letter{ MakeRow(TEXT("Letter"), true) };
+			Letter.RequiredFlag = TEXT("Act2.CorinLetterFound");
+			UseRows({ Letter });
+			TestEqual(TEXT("Before the flag"), SpeakOnce(), FName{});
+			Progress->SetStoryFlag(TEXT("Act2.CorinLetterFound"));
+			TestEqual(TEXT("After the flag"), SpeakOnce(), FName{ TEXT("Letter") });
+		});
+
 		It("come before idle chatter", [this]()
 		{
 			UseRows({ MakeRow(TEXT("Idle"), false), MakeRow(TEXT("Beat"), true) });
@@ -273,6 +283,16 @@ void FTravelerDialogueContentSpec::Define()
 		// Rest until the traveler has no story left at each stone count, then take the next stone.
 		for (int32 Stones{ 0 }; Stones <= HighestMinStones; ++Stones)
 		{
+			// Level events (e.g. finding Corin's letter) happen along the way.
+			for (const TPair<FName, uint8*>& Pair : Table->GetRowMap())
+			{
+				const FTravelerDialogueRow* Row{ reinterpret_cast<const FTravelerDialogueRow*>(Pair.Value) };
+				if (Row->MinStones <= Stones)
+				{
+					Progress->SetStoryFlag(Row->RequiredFlag);
+				}
+			}
+
 			for (int32 Guard{ 0 }; Guard < 100 && Traveler->HasStoryBeatWaiting(); ++Guard)
 			{
 				FName RowName;

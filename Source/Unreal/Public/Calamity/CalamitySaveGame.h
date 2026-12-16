@@ -23,4 +23,7 @@ public:
 
 	UPROPERTY()
 	TArray<FName> SeenDialogue;
+
+	UPROPERTY()
+	TArray<FName> StoryFlags;
 };

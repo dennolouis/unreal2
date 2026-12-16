@@ -12,8 +12,15 @@ All tests start with `Calamity.`, so that prefix runs the whole suite.
 | `Calamity.Essence` | CalamityEssenceTests.cpp | Absorbing stones, mark spread and pulse, essence that waits for the first stone, progress surviving a respawn |
 | `Calamity.Stone` | CalamityStoneTests.cpp | `ACalamityStone` fusing, id fallback, removing itself once absorbed |
 | `Calamity.EssenceDrop` | CalamityStoneTests.cpp | `UEssenceDropComponent` release rules (needs a stone, once only, on zero health) |
-| `Calamity.Dialogue.Traveler` | TravelerDialogueTests.cpp | Story beat order, stone ranges, `RequiredSeenRow`, idle chatter |
+| `Calamity.Dialogue.Traveler` | TravelerDialogueTests.cpp | Story beat order, stone ranges, `RequiredSeenRow`, `RequiredFlag`, idle chatter |
 | `Calamity.Dialogue.Content` | TravelerDialogueTests.cpp | The real traveler table: row struct, valid ranges, `RequiredSeenRow` names, every story beat reachable |
+| `Calamity.Dialogue.NPC` | NPCDialogueTests.cpp | `UNPCDialogueComponent`: line parsing, stepping, skip and abandon, flags set, story order, NPC filter |
+| `Calamity.Dialogue.Act1Content` | NPCDialogueTests.cpp | Imports `Concept/Dialogue/*.csv`; every Act 1 flag is set by something; Act 1 plays from the first morning to the offer |
+| `Calamity.Story.Flags` | StoryTests.cpp | Story flags in `UCalamityProgressSubsystem` |
+| `Calamity.Story.Condition` | StoryTests.cpp | `FStoryCondition`: required and blocking flags, stone range |
+| `Calamity.Story.Presence` | StoryTests.cpp | `UStoryPresenceComponent` showing, hiding and destroying its actor |
+| `Calamity.Story.Trigger` | StoryTests.cpp | `AStoryTrigger`: player only, condition, once only, quiet after a reload |
+| `Calamity.Story.Encounter` | StoryTests.cpp | `AEncounterDirector`: start condition, waves, delays, zero health, no replay |
 | `Calamity.Combat.Stats` | StatsComponentTests.cpp | Health, stamina and special gauge clamping; percentages |
 | `Calamity.Combat.Block` | BlockComponentTests.cpp | Blocking, timed parry window, mashing, hits from behind, stamina |
 | `Calamity.AI.LineOfSight` | AILineOfSightTests.cpp | `CalamityAI::HasLineOfSight` with and without a wall |

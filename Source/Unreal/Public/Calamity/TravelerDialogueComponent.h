@@ -37,6 +37,10 @@ struct UNREAL_API FTravelerDialogueRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dialogue")
 	FName RequiredSeenRow;
 
+	// Story flag that must be set first (e.g. "Act2.CorinLetterFound"). None = no requirement.
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dialogue")
+	FName RequiredFlag;
+
 	// Writer's note: never shown to the player.
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dialogue", meta = (MultiLine = true))
 	FString DesignNote;
@@ -52,8 +56,8 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(
  * Picks what the traveler says at a checkpoint. Put it on BP_Checkpoint (or the traveler actor),
  * call Speak() when the player rests, and show the text from OnTravelerSpeaks in the UI.
  *
- * Story beats (bPlayOnce) play in table order, one per Speak(), as soon as their stone range and
- * RequiredSeenRow allow. When none is ready, a random repeatable line in range is used instead.
+ * Story beats (bPlayOnce) play in table order, one per Speak(), as soon as their stone range,
+ * RequiredSeenRow and RequiredFlag allow. When none is ready, a random repeatable line in range is used instead.
  * Heard story beats are stored in UCalamityProgressSubsystem, so they survive reloads and the save.
  */
 UCLASS( ClassGroup=(Custom), meta=(BlueprintSpawnableComponent) )
@@ -89,6 +93,8 @@ private:
 	bool HasValidTable() const;
 
 	bool IsInStoneRange(const FTravelerDialogueRow& Row, int32 Stones) const;
+
+	bool HasRequiredFlag(const FTravelerDialogueRow& Row) const;
 
 	int32 GetStonesAbsorbed() const;
 

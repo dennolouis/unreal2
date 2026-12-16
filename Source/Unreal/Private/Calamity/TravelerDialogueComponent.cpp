@@ -32,6 +32,17 @@ bool UTravelerDialogueComponent::IsInStoneRange(const FTravelerDialogueRow& Row,
 	return Stones >= Row.MinStones && (Row.MaxStones < 0 || Stones <= Row.MaxStones);
 }
 
+bool UTravelerDialogueComponent::HasRequiredFlag(const FTravelerDialogueRow& Row) const
+{
+	if (Row.RequiredFlag.IsNone())
+	{
+		return true;
+	}
+
+	const UCalamityProgressSubsystem* Progress{ GetProgress() };
+	return Progress && Progress->HasStoryFlag(Row.RequiredFlag);
+}
+
 const FTravelerDialogueRow* UTravelerDialogueComponent::FindNextStoryBeat(FName& OutRowName) const
 {
 	const UCalamityProgressSubsystem* Progress{ GetProgress() };
@@ -56,6 +67,11 @@ const FTravelerDialogueRow* UTravelerDialogueComponent::FindNextStoryBeat(FName&
 			continue;
 		}
 
+		if (!HasRequiredFlag(*Row))
+		{
+			continue;
+		}
+
 		OutRowName = Pair.Key;
 		return Row;
 	}
@@ -76,7 +92,7 @@ const FTravelerDialogueRow* UTravelerDialogueComponent::FindIdleLine(FName& OutR
 	for (const TPair<FName, uint8*>& Pair : DialogueTable->GetRowMap())
 	{
 		const FTravelerDialogueRow* Row{ reinterpret_cast<const FTravelerDialogueRow*>(Pair.Value) };
-		if (Row && !Row->bPlayOnce && IsInStoneRange(*Row, Stones))
+		if (Row && !Row->bPlayOnce && IsInStoneRange(*Row, Stones) && HasRequiredFlag(*Row))
 		{
 			Candidates.Emplace(Pair.Key, Row);
 		}

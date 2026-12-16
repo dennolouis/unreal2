@@ -93,6 +93,7 @@ APawn* FCalamityTestWorld::SpawnPlayerPawn(const FVector& Location)
 	APlayerController* Controller{ Spawn<APlayerController>() };
 	APawn* Pawn{ Spawn<APawn>(Location) };
 	Controller->SetPawn(Pawn);
+	Pawn->Controller = Controller;  // so Pawn->IsPlayerControlled() is true, as after a real possess
 	return Pawn;
 }
 

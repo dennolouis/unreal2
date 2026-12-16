@@ -10,7 +10,9 @@ Stones, reclaimed summons, the forearm mark, and the checkpoint traveler. The de
 | `UCalamityEssenceComponent` | Player (BP_MainCharacter) | `AbsorbStone`, `UnlockSummon`, and the mark. Events: `OnStoneAbsorbed`, `OnSummonUnlocked`, `OnMarkChanged`. |
 | `ACalamityStone` | Placed in levels | Fuses on overlap, or through `FuseWith` if `bFuseOnOverlap` is off. Removes itself once absorbed. Blueprint event: `OnFused`. |
 | `UEssenceDropComponent` | Enemies that become summons | When the owner dies, unlocks `SummonId` and spawns `MistEffect`. |
-| `UTravelerDialogueComponent` | BP_Checkpoint | `Speak()` returns the next traveler line. Event: `OnTravelerSpeaks`. |
+| `UTravelerDialogueComponent` | BP_Checkpoint | `Speak()` returns the next traveler line. Event: `OnTravelerSpeaks`. Rows can wait for a story flag (`RequiredFlag`). |
+
+Story flags, NPC conversations, story triggers and encounters are described in `Docs/Act1_Opening.md`.
 
 ## Editor setup (after restarting the editor so it loads the new classes)
 
