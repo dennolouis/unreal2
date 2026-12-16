@@ -23,6 +23,23 @@ Stones, reclaimed summons, the forearm mark, and the checkpoint traveler. The de
 7. **Traveler:** drag `Concept/Dialogue/DT_TravelerDialogue.csv` into the Content Browser and import it with row type `TravelerDialogueRow`. Add `TravelerDialogueComponent` to BP_Checkpoint, set `DialogueTable`, call `Speak` when the player rests, and show `Text` in a widget.
 8. **New game:** call `ResetProgress` on the subsystem from the main menu's New Game.
 
+## Placeholders (replace when there is budget for art)
+
+Everything temporary has `Placeholder` in its name, so searching the Content Browser or the Outliner for `Placeholder` lists all of it. The assets are in `Content/Placeholders/Calamity/`.
+
+| Placeholder | Stands in for | What to do with it |
+|---|---|---|
+| `BP_CalamityStone_Placeholder` + `M_CalamityStone_Placeholder` | The stone model (a glowing cone) | Make a real stone Blueprint from `CalamityStone`, then swap the placed actors. |
+| `NS_StoneFuse_Placeholder` | Fuse effect (copy of the engine RadialBurst) | Replace with the real fuse VFX. |
+| `NS_EssenceMist_Placeholder` | Creature mist (copy of the engine DirectionalBurst) | Replace with the real mist VFX. |
+| `M_CalamityMark_Placeholder` + `CalamityMark_Placeholder` component on BP_MainCharacter | The ember mark: a glowing band on the left forearm, revealed from the wrist up with each stone and pulsing with the special gauge | Put `CalamityMarkSpread` / `CalamityMarkPulse` in the real arm material. Then delete the component and the attach node marked PLACEHOLDER in BP_MainCharacter's construction script. |
+| `BP_OpeningBeast_Placeholder` | The opening beast (a BP_BasicSkeleton child with `EssenceDropComponent`, SummonId Grux) | Move the `EssenceDropComponent` onto the real opening creature. |
+| `BP_TravelerNPC_Placeholder` + `WBP_TravelerDialogue_Placeholder` | The traveler (a cylinder) and his dialogue box. He speaks when you walk up; the real one should speak when you rest. | Put `TravelerDialogueComponent` on the real traveler or on BP_Checkpoint. |
+| `DT_TravelerDialogue_Placeholder` | Draft script imported from `Concept/Dialogue/DT_TravelerDialogue.csv` | Re-import once the lines are final. |
+| `BP_CalamityDebugHUD_Placeholder` + `WBP_CalamityDebug_Placeholder` | Debug readout (top left): stones, Grux state, mark spread and pulse bars | Delete once the real HUD shows the mark. |
+
+ArenaSandbox has one of each in the Outliner folder `Placeholders`: `Stone_Lastlight_Placeholder`, `Traveler_Placeholder` (next to the checkpoint), `OpeningBeast_Placeholder` and `CalamityDebugHUD_Placeholder`.
+
 ## Testing without assets (console, non-Shipping builds)
 
 - `Calamity.GiveStone [Id]` absorbs a stone.
