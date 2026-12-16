@@ -10,6 +10,7 @@
 #include "Calamity/StoryPresenceComponent.h"
 #include "Calamity/StoryTrigger.h"
 #include "Characters/StatsComponent.h"
+#include "GameFramework/Character.h"
 #include "GameFramework/Pawn.h"
 #include "TimerManager.h"
 #include "Tests/CalamityTestWorld.h"
@@ -27,7 +28,8 @@ namespace CalamityStoryTest
 		return Condition;
 	}
 
-	FEncounterWave MakeWave(int32 Count, float Delay = 0.0f, TSubclassOf<APawn> EnemyClass = APawn::StaticClass())
+	// Characters, because a bare APawn has no root and so no location.
+	FEncounterWave MakeWave(int32 Count, float Delay = 0.0f, TSubclassOf<APawn> EnemyClass = ACharacter::StaticClass())
 	{
 		FEncounterSpawn Spawn;
 		Spawn.EnemyClass = EnemyClass;
@@ -479,7 +481,14 @@ void FEncounterSpec::Define()
 		TestEqual(TEXT("Enemies during delay"), Director->GetEnemiesRemaining(), 0);
 		TestEqual(TEXT("State during delay"), Director->GetState(), EEncounterState::Running);
 
-		TestWorld->GetWorld()->GetTimerManager().Tick(2.5f);
+		// A timer set before the manager's first tick of a frame waits in a pending set: the first Tick
+		// only activates it. Tick runs once per frame, so step the frame counter between ticks.
+		FTimerManager& Timers{ TestWorld->GetWorld()->GetTimerManager() };
+		++GFrameCounter;
+		Timers.Tick(0.0f);
+		TestEqual(TEXT("Enemies just before the delay ends"), Director->GetEnemiesRemaining(), 0);
+		++GFrameCounter;
+		Timers.Tick(2.5f);
 		TestEqual(TEXT("Enemies after delay"), Director->GetEnemiesRemaining(), 1);
 	});
 

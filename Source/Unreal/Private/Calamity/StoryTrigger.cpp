@@ -3,6 +3,7 @@
 #include "Calamity/StoryTrigger.h"
 #include "Calamity/CalamityProgressSubsystem.h"
 #include "Components/BoxComponent.h"
+#include "GameFramework/Controller.h"
 #include "GameFramework/Pawn.h"
 
 AStoryTrigger::AStoryTrigger()
@@ -50,7 +51,9 @@ bool AStoryTrigger::IsAllowedInstigator(const AActor* TriggeringActor) const
 		return false;
 	}
 
-	return !bOnlyPlayer || Pawn->IsPlayerControlled();
+	// Checks the controller rather than IsPlayerControlled, which also needs a PlayerState.
+	const AController* Controller{ Pawn->GetController() };
+	return !bOnlyPlayer || (Controller && Controller->IsPlayerController());
 }
 
 bool AStoryTrigger::TryTrigger(AActor* TriggeringActor)

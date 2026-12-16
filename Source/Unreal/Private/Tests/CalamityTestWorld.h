@@ -71,7 +71,8 @@ public:
 		return Component;
 	}
 
-	// Spawns a player controller with a pawn, so UGameplayStatics::GetPlayerPawn(0) finds it.
+	// Spawns a player controller with a pawn (with a scene root, so it can move), so
+	// UGameplayStatics::GetPlayerPawn(0) finds it.
 	APawn* SpawnPlayerPawn(const FVector& Location = FVector::ZeroVector);
 
 private:
