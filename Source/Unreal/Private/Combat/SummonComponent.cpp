@@ -11,6 +11,8 @@
 #include "GameFramework/Character.h"
 #include "Engine/OverlapResult.h"
 #include "Engine/World.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "NiagaraFunctionLibrary.h"
 
 USummonComponent::USummonComponent()
 {
@@ -32,20 +34,8 @@ bool USummonComponent::TrySummonGruxCharge()
 		return false;
 	}
 
-	if (bRequireEssenceUnlock)
+	if (!PassesGruxChecks(OwnerCharacter, GruxSpecialGageCost, true))
 	{
-		const UCalamityEssenceComponent* Essence{ OwnerCharacter->FindComponentByClass<UCalamityEssenceComponent>() };
-		if (!Essence || !Essence->IsSummonUnlocked(GruxSummonId))
-		{
-			UE_LOG(LogTemp, Log, TEXT("[Summon] Grux not reclaimed yet (summon id %s)"), *GruxSummonId.ToString());
-			return false;
-		}
-	}
-
-	IMainplayer* PlayerRef{ Cast<IMainplayer>(OwnerCharacter) };
-	if (PlayerRef && !PlayerRef->HasEnoughSpecialGage(GruxSpecialGageCost))
-	{
-		UE_LOG(LogTemp, Warning, TEXT("[Summon] Not enough special gauge to summon Grux (cost %.1f)"), GruxSpecialGageCost);
 		return false;
 	}
 
@@ -118,6 +108,104 @@ bool USummonComponent::TrySummonGruxCharge()
 	}
 
 	UE_LOG(LogTemp, Warning, TEXT("[Summon] Spawned %s at %s (special gauge cost %.1f)"), *Summon->GetName(), *Summon->GetActorLocation().ToString(), GruxSpecialGageCost);
+	return true;
+}
+
+void USummonComponent::BeginPlay()
+{
+	Super::BeginPlay();
+
+	if (ACharacter* OwnerCharacter = Cast<ACharacter>(GetOwner()))
+	{
+		OwnerCharacter->LandedDelegate.AddDynamic(this, &USummonComponent::HandleOwnerLanded);
+	}
+}
+
+void USummonComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	if (ACharacter* OwnerCharacter = Cast<ACharacter>(GetOwner()))
+	{
+		OwnerCharacter->LandedDelegate.RemoveDynamic(this, &USummonComponent::HandleOwnerLanded);
+	}
+
+	Super::EndPlay(EndPlayReason);
+}
+
+void USummonComponent::HandleOwnerLanded(const FHitResult& Hit)
+{
+	GruxLeapsSinceLanding = 0;
+}
+
+bool USummonComponent::PassesGruxChecks(const ACharacter* OwnerCharacter, float Cost, bool bLogReason) const
+{
+	if (bRequireEssenceUnlock)
+	{
+		const UCalamityEssenceComponent* Essence{ OwnerCharacter->FindComponentByClass<UCalamityEssenceComponent>() };
+		if (!Essence || !Essence->IsSummonUnlocked(GruxSummonId))
+		{
+			UE_CLOG(bLogReason, LogTemp, Log, TEXT("[Summon] Grux not reclaimed yet (summon id %s)"), *GruxSummonId.ToString());
+			return false;
+		}
+	}
+
+	// HasEnoughSpecialGage is not const on the interface.
+	IMainplayer* PlayerRef{ Cast<IMainplayer>(const_cast<ACharacter*>(OwnerCharacter)) };
+	if (PlayerRef && !PlayerRef->HasEnoughSpecialGage(Cost))
+	{
+		UE_CLOG(bLogReason, LogTemp, Warning, TEXT("[Summon] Not enough special gauge to summon Grux (cost %.1f)"), Cost);
+		return false;
+	}
+
+	return true;
+}
+
+bool USummonComponent::CanSummonGruxLeap() const
+{
+	const ACharacter* OwnerCharacter{ Cast<ACharacter>(GetOwner()) };
+	return OwnerCharacter
+		&& GruxLeapsSinceLanding < MaxGruxLeapsBeforeLanding
+		&& PassesGruxChecks(OwnerCharacter, GruxLeapSpecialGageCost, false);
+}
+
+bool USummonComponent::TrySummonGruxLeap()
+{
+	ACharacter* OwnerCharacter{ Cast<ACharacter>(GetOwner()) };
+	if (!OwnerCharacter)
+	{
+		UE_LOG(LogTemp, Error, TEXT("[Summon] SummonComponent owner is not a Character"));
+		return false;
+	}
+
+	if (GruxLeapsSinceLanding >= MaxGruxLeapsBeforeLanding)
+	{
+		return false;
+	}
+
+	if (!PassesGruxChecks(OwnerCharacter, GruxLeapSpecialGageCost, true))
+	{
+		return false;
+	}
+
+	FVector Forward{ OwnerCharacter->GetActorForwardVector() };
+	Forward.Z = 0.0;
+	Forward = Forward.GetSafeNormal();
+
+	// Override both, so the leap is the same height whether she is rising, falling or standing.
+	OwnerCharacter->LaunchCharacter(Forward * GruxLeapForwardSpeed + FVector::UpVector * GruxLeapUpSpeed, true, true);
+	++GruxLeapsSinceLanding;
+
+	if (UStatsComponent* Stats = OwnerCharacter->FindComponentByClass<UStatsComponent>())
+	{
+		Stats->ReduceSpecialGage(GruxLeapSpecialGageCost);
+	}
+
+	if (GruxLeapVFX)
+	{
+		const float HalfHeight{ OwnerCharacter->GetSimpleCollisionHalfHeight() };
+		UNiagaraFunctionLibrary::SpawnSystemAtLocation(this, GruxLeapVFX, OwnerCharacter->GetActorLocation() - FVector{ 0.0, 0.0, HalfHeight });
+	}
+
+	OnGruxLeapDelegate.Broadcast();
 	return true;
 }
 

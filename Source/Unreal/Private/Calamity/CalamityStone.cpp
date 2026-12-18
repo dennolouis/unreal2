@@ -3,6 +3,8 @@
 #include "Calamity/CalamityStone.h"
 #include "Calamity/CalamityEssenceComponent.h"
 #include "Calamity/CalamityProgressSubsystem.h"
+#include "Calamity/NPCDialogueComponent.h"
+#include "Calamity/TalkComponent.h"
 #include "Components/SphereComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/GameInstance.h"
@@ -80,6 +82,30 @@ bool ACalamityStone::FuseWith(AActor* Absorber)
 	}
 
 	OnFused(Absorber, Essence->GetStonesAbsorbed());
+	StartConversationOnFuse(Absorber);
 	Destroy();
 	return true;
+}
+
+void ACalamityStone::StartConversationOnFuse(AActor* Absorber) const
+{
+	UNPCDialogueComponent* NPC{ ConversationOnFuse ? ConversationOnFuse->FindComponentByClass<UNPCDialogueComponent>() : nullptr };
+	if (!NPC)
+	{
+		UE_CLOG(ConversationOnFuse != nullptr, LogTemp, Warning, TEXT("[Calamity] %s: ConversationOnFuse %s has no NPCDialogueComponent"),
+			*GetName(), *GetNameSafe(ConversationOnFuse));
+		return;
+	}
+
+	if (UTalkComponent* Talk = Absorber->FindComponentByClass<UTalkComponent>())
+	{
+		// Interrupts whatever she was saying: the stone takes over.
+		Talk->StopTalking();
+		if (Talk->TalkTo(NPC))
+		{
+			return;
+		}
+	}
+
+	NPC->StartConversation();
 }

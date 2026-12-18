@@ -47,6 +47,17 @@ public:
 		return World->SpawnActor<T>(T::StaticClass(), Location, Rotation, Params);
 	}
 
+	// Spawns T, lets Configure set it up, then finishes spawning, so BeginPlay sees the configured values.
+	template <typename T, typename FConfigure>
+	T* SpawnConfigured(FConfigure&& Configure, const FVector& Location = FVector::ZeroVector)
+	{
+		const FTransform Transform{ Location };
+		T* Actor{ World->SpawnActorDeferred<T>(T::StaticClass(), Transform, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn) };
+		Configure(*Actor);
+		Actor->FinishSpawning(Transform);
+		return Actor;
+	}
+
 	// A bare actor with a scene root, so it has a location.
 	AActor* SpawnMarker(const FVector& Location = FVector::ZeroVector);
 
@@ -60,7 +71,8 @@ public:
 		return Component;
 	}
 
-	// Spawns a player controller with a pawn, so UGameplayStatics::GetPlayerPawn(0) finds it.
+	// Spawns a player controller with a pawn (with a scene root, so it can move), so
+	// UGameplayStatics::GetPlayerPawn(0) finds it.
 	APawn* SpawnPlayerPawn(const FVector& Location = FVector::ZeroVector);
 
 private:

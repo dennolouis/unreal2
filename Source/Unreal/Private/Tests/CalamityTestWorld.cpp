@@ -91,8 +91,15 @@ AActor* FCalamityTestWorld::SpawnMarker(const FVector& Location)
 APawn* FCalamityTestWorld::SpawnPlayerPawn(const FVector& Location)
 {
 	APlayerController* Controller{ Spawn<APlayerController>() };
-	APawn* Pawn{ Spawn<APawn>(Location) };
+	APawn* Pawn{ Spawn<APawn>() };
+	// A bare APawn has no root, so it would have no location.
+	USceneComponent* Root{ NewObject<USceneComponent>(Pawn, TEXT("Root")) };
+	Pawn->SetRootComponent(Root);
+	Pawn->AddInstanceComponent(Root);
+	Root->RegisterComponent();
+	Pawn->SetActorLocation(Location);
 	Controller->SetPawn(Pawn);
+	Pawn->Controller = Controller;  // so Pawn->IsPlayerControlled() is true, as after a real possess
 	return Pawn;
 }
 

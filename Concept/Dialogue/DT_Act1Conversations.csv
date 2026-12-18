@@ -1,0 +1,44 @@
+---,NPC,Lines,RequiredFlags,BlockedByFlags,MinStones,MaxStones,SetsFlag,bPlayOnce,DesignNote
+Corin_Morning,Corin,"Corin: You're up early. Good. The snares on the east ridge haven't been checked in two days.
+Asha: I checked them yesterday.
+Corin: Then check them again. Something's been taking the bait and leaving the meat.
+Asha: A fox.
+Corin: A fox doesn't snap wire. Take your blade. Back before the bell.",,,0,-1,Act1.MetCorin,True,"Seq 1. Corin as Lastlight's protector, and Asha as someone who already handles herself. Sends her to the ridge hunt (an EncounterDirector that sets Act1.HuntDone)."
+Corin_RidgeReminder,Corin,"Corin: The ridge, Asha. Go on.",(Act1.MetCorin),(Act1.HuntDone),0,-1,,False,Idle while the hunt is pending.
+Villager_Idle_Bread,Villager,"Maren: Bread's thin this week. Still, it's bread.",,(Act1.AttackBegan),0,-1,,False,Idle chatter before the attack. Maren is a placeholder name.
+Villager_Idle_Wall,Villager,"Maren: Your brother walked the wall three times last night. Tell him to sleep. He listens to you.
+Asha: He's never listened to me once.",,(Act1.AttackBegan),0,-1,,False,Idle chatter before the attack. Seeds Sequence 2: Corin is uneasy.
+Villager_Tracks,Villager,"Maren: You came from the ridge? Then you saw them too. Tracks, round the well. Too many toes.
+Asha: Corin will want to know.
+Maren: He already knows. He's been standing at the tree line since noon.",(Act1.HuntDone),(Act1.AttackBegan),0,-1,Act1.HeardTracks,True,Seq 2. Strange creatures appear more often; Corin watches the tree line. Optional: nothing requires Act1.HeardTracks.
+Corin_Gift,Corin,"Asha: The snares were torn apart. Not by a fox.
+Corin: I know.
+Asha: You know? Corin, what's out there?
+Corin: Here. Keep this on you.
+Asha: What is it?
+Corin: Just keep it. And stay inside tonight. Bar the door.
+Asha: You're scaring me.
+Corin: Good. Then you'll listen for once.",(Act1.HuntDone),(Act1.CorinLeft),0,-1,Act1.CorinGaveGift,True,"Seq 2. Distracted, gives her something without explaining. WHAT he gives her is still open (lore Section 12), so the lines never name it. After this, Asha going home (StoryTrigger) sets Act1.CorinLeft and Act1.AttackBegan."
+Corin_TreeLine,Corin,"Corin: Go home, Asha. Please.",(Act1.CorinGaveGift),(Act1.CorinLeft),0,-1,,False,Idle once he has given the gift. He doesn't turn from the trees.
+Villager_AfterAttack,Villager,"Maren: Asha! You're alive. Thank the light.
+Asha: Where's Corin? Maren, where is he?
+Maren: Not on the wall. Not at the gate. I haven't seen him since dusk.
+Asha: He wouldn't leave. Not with them at the gate.
+Maren: Something dragged a man off toward the outskirts. I heard it. I didn't see who.",(Act1.AttackRepelled),,0,-1,Act1.CorinMissing,True,"Seq 3 ends. Asha has no explanation; Maren points her to the outskirts, where a StoryTrigger sets Act1.TravelerFound (Seq 4). 'Thank the light' nods to the Aureon obelisks."
+Villager_Outskirts,Villager,"Maren: The outskirts, Asha. If he's anywhere, he's there.",(Act1.CorinMissing),,0,-1,,False,Idle after the attack.
+Traveler_Saved,Traveler,"Traveler: You... you killed it. Alone.
+Asha: Are you hurt? Did a man come this way? Tall. My brother.
+Traveler: No one. Only that thing, and me running from it.
+Traveler: Forgive me. There, by its body. That stone is mine. Would you bring it to me? My legs aren't what they were.",(Act1.BeastSlain),,0,0,Act1.TravelerThanked,True,Seq 4. The stone (Stone_Lastlight) appears here: give it a StoryPresence with RequiredFlags Act1.BeastSlain. Walking into it fuses it (Seq 5).
+Traveler_StoneReminder,Traveler,"Traveler: The stone, child. Please.",(Act1.TravelerThanked),,0,0,,False,Idle until she touches the stone (MaxStones 0).
+Traveler_Awakening,Traveler,"Traveler: Wait, don't--
+Asha: It's burning! It's inside my arm!
+Traveler: Breathe. Look at me, child. Breathe.
+Asha: What did you do to me?
+Traveler: Nothing. Nothing I meant. That stone has slept a very long time, and it has chosen to wake in you.",,,1,1,Act1.Awakened,True,"Seq 5. Start it from the stone's OnFused event so 'Wait, don't--' lands as it fuses; the beast's mist (Grux) enters her at the same moment. His panic is real (lore Section 0): his vessel's power just went to the wrong person."
+Traveler_Offer,Traveler,"Traveler: Long ago a goddess called Calamity tore at this world, until the other gods bound her. Aureon led them. What was left of her was scattered, as stones like that one.
+Traveler: The creatures that came for your home were drawn by what's waking. They follow the stones.
+Asha: Then they took Corin.
+Traveler: Perhaps. If they did, the stones will lead us to them. There are others. East, past the old watchtowers.
+Traveler: I have my own reasons to walk east. Come as far as the next fire, and I'll tell you what I know.
+Asha: As far as the next fire.",(Act1.Awakened),,1,1,Act1.OfferAccepted,True,"Seq 6. His shaped history: Calamity the destroyer, Aureon the saviour (the common belief, lore Section 0). He holds the daughter story back for the first checkpoint (Daughter_Intro). Act1.OfferAccepted ends Act 1: open the road east with a StoryPresence on it."
