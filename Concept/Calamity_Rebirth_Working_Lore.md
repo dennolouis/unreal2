@@ -62,6 +62,12 @@ These were settled in a design review and override anything that conflicts with 
 - 3 stones, 4 regions, 2 god bosses (the time god, then Aureon). The other gods in Section 9 are lore only, or a stretch goal.
 - **One authored ending.** The final choice is Asha's in the story, not a player menu.
 
+### The opening (locked 2026-12-17)
+- The game opens on a **prologue**, Sequence 0 in Section 7: the night Asha and Corin's parents were killed, years before the story. Lastlight burns. The player controls child Asha, who flees and hides but never fights. Teenage Corin rescues her. This shows that creatures are part of this world and why Corin became the protector, before Asha fights anyone.
+- The present day then opens with Corin sparring with Asha. The spar is the combat tutorial and the in-world explanation of how she can fight: he taught her. No fight happens before it.
+- The attack in Sequence 3 is deliberately a second fire. Asha relives that night, now old enough to fight back.
+- What drew the creatures on the prologue night is left unsaid. The lean is child Asha's dormant essence, but ordinary monsters are also acceptable (Section 12). Nothing in the prologue may depend on the answer.
+
 ### Concept art
 - The images in `Concept/` are mood references (tone, palette, how the ruins are built), not the style target. No AI-generated art ships in the game.
 
@@ -187,11 +193,24 @@ The protagonist's ultimate question is not simply whether she is good or evil. I
 
 The opening should first establish the protagonist's ordinary life and her relationship with her brother. The player should understand what she stands to lose before the supernatural plot takes over.
 
+It begins with destruction anyway, in the past: the prologue shows the night the siblings lost their parents. The game never shows Asha fighting before it has explained how she can.
+
+### Sequence 0: Prologue, the night their parents died
+
+- Years before the story, creatures attack Lastlight at night and the village burns.
+- The player controls **child Asha**. She flees, climbs and hides, but never fights. This is the movement tutorial.
+- Her mother hides her and tells her to stay quiet. The parents' deaths are half-seen through a child's eyes (shadows, a scream, an aftermath the camera does not linger on), never shown graphically.
+- A creature finds Asha in her hiding place, sniffs, hesitates and backs away. Nothing explains it. (Creatures react to her: Section 11.)
+- Teenage **Corin** fights his way to her and carries her out (cutscene). The title drops over the burning village.
+- Cut to years later: the rebuilt Lastlight at dawn.
+- What drew the creatures stays unsaid (Section 12).
+
 ### Sequence 1: Life in the settlement
 
-- Introduce the poor, isolated settlement and the dangers surrounding it.
+- Corin wakes Asha for their morning spar. The spar is the combat tutorial and the in-world explanation: he taught her to fight, reluctantly, because he could not always be there. She lands one clean hit, then he puts her down ("Not yet."). This plants her need to prove she can stand on her own.
+- Introduce the poor, isolated settlement and the dangers surrounding it. Present-day Lastlight is rebuilt over the ruins the player saw burn.
 - Show the brother as the community's primary protector.
-- Establish the protagonist's practical fighting ability through everyday work, hunting, or a small encounter.
+- Her first real fight follows the spar: a small hunt.
 - Give the siblings time to interact so their relationship feels real.
 
 ### Sequence 2: Signs of danger
@@ -203,8 +222,9 @@ The opening should first establish the protagonist's ordinary life and her relat
 
 ### Sequence 3: The attack
 
-- The settlement is attacked by monsters.
-- The protagonist fights to protect the people and searches for her brother.
+- The settlement is attacked by monsters: a second fire, echoing the prologue.
+- The protagonist fights to protect the people and searches for her brother. She holds the gate alone, the payoff of the spar.
+- When she first sees the flames, a one-second flicker of an ancient, god-scale fire (Calamity's memory) cuts in. Nothing explains it.
 - By the end of the attack, her brother is missing.
 - The protagonist has no clear explanation for what happened to him.
 
@@ -385,6 +405,7 @@ Questions answered in Section 0 have been removed from this list.
 ### Protagonist and brother
 - How old are the siblings, and what is their relationship like day to day?
 - What does Corin give Asha before he leaves, and what does it turn out to mean?
+- What drew the creatures on the night their parents died (Sequence 0)? Lean: child Asha's dormant essence, a truth she learns late. Ordinary monsters are also acceptable. Aureon sending them is ruled out: it would make him too far-sighted.
 - What does Corin's mid-game trace look like (letter, mark, something else), and where is it found?
 
 ### Aureon

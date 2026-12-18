@@ -1,6 +1,8 @@
 # Act 1: The opening (Lastlight and the Outskirts)
 
-Act 1 covers lore Sequences 1 to 6 (`Concept/Calamity_Rebirth_Working_Lore.md`, Section 7): ordinary life in Lastlight, the signs, the attack, the traveler and the beast, the awakening, and the traveler's offer. It ends when Asha agrees to walk east with him.
+Act 1 covers lore Sequences 0 to 6 (`Concept/Calamity_Rebirth_Working_Lore.md`, Section 7): the prologue on the night Asha and Corin's parents died, ordinary life in Lastlight, the signs, the attack, the traveler and the beast, the awakening, and the traveler's offer. It ends when Asha agrees to walk east with him.
+
+The prologue (Sequence 0) is its own small level. Sequences 1 to 6 share the Lastlight level. **The prologue and the spar are planned but not built yet:** their rows below are marked *(planned)*, and their flags are not yet in the CSV or the `Act1Content` test.
 
 The act is driven by **story flags**: named milestones such as `Act1.CorinLeft`, stored in `UCalamityProgressSubsystem` and saved with the rest of Calamity progress. Conversations, triggers and fights set flags. Characters, props and other fights appear, disappear or start when the flags they wait for are set. One level can therefore hold the whole act.
 
@@ -40,11 +42,13 @@ Without the talk component, call `StartConversation`, `AdvanceConversation` and 
 
 | Seq | What happens | Place in the level | Flags set |
 |---|---|---|---|
+| 0 *(planned)* | Prologue, years ago: Lastlight burns. Child Asha flees and hides (the movement tutorial, no combat). Her parents die half-seen. A creature finds her, hesitates and backs off. Teenage Corin carries her out, and the title drops. | Separate level `L_Prologue`, copied from the Lastlight layout and burned and aged. Child Asha is her own simple pawn: movement only, no combat, lock-on or summon components. Creatures follow scripted paths. Close calls are triggered by her position, and hiding is a short scene. No fail state and no stealth system. Target length 3 to 5 minutes. On completion, set the flag and load the Lastlight level. | Level: `Act1.PrologueDone` |
+| 1 *(planned)* | Dawn in rebuilt Lastlight. Corin wakes Asha for the morning spar: the combat tutorial, and how she learned to fight. She lands one clean hit, then he puts her down ("Not yet."). | A spar opponent for Corin (to design). Gate the Corin conversation below on the spar's flag. | Level: `Act1.SparDone` |
 | 1 | Morning in Lastlight. Corin sends Asha to check the snares on the east ridge. | Corin NPC (`NPCId` Corin, StoryPresence BlockedBy `Act1.CorinLeft`). Maren (`NPCId` Villager). | Talk: `Act1.MetCorin` |
 | 1 | The ridge hunt: a small fight that shows Asha can handle herself. | EncounterDirector, StartCondition requires `Act1.MetCorin`, one small wave. | Level: `Act1.HuntDone` |
 | 2 | Signs: Maren saw tracks by the well (optional). Corin, at the tree line, gives Asha something without explaining. | Nothing new: the conversations unlock themselves. | Talk: `Act1.HeardTracks` (optional), `Act1.CorinGaveGift` |
 | 2 to 3 | Asha goes home. Corin leaves off-screen. Night falls and the attack begins. | StoryTrigger at Asha's door: Condition requires `Act1.CorinGaveGift`; SetsFlags `Act1.CorinLeft`, `Act1.AttackBegan`. Put a `UStoryEventComponent` on the sky or lighting actor, listening for `Act1.AttackBegan`, to turn to dusk. | Level: `Act1.CorinLeft`, `Act1.AttackBegan` |
-| 3 | The attack: waves of creatures at the gate. | EncounterDirector, StartCondition requires `Act1.AttackBegan`, CompletesFlag `Act1.AttackRepelled`. Barricades and fires get StoryPresence. | Level: `Act1.AttackRepelled` |
+| 3 | The attack: waves of creatures at the gate. This is a second fire that echoes the prologue: Asha holds the gate alone. When she first sees the flames, a one-second flicker of Calamity's ancient fire cuts in. | EncounterDirector, StartCondition requires `Act1.AttackBegan`, CompletesFlag `Act1.AttackRepelled`. Barricades and fires get StoryPresence. | Level: `Act1.AttackRepelled` |
 | 3 | After the attack: nobody has seen Corin. Maren heard something dragged toward the outskirts. | Nothing new. | Talk: `Act1.CorinMissing` |
 | 4 | At the outskirts, the traveler is cornered by the beast. | StoryTrigger (requires `Act1.CorinMissing`, sets `Act1.TravelerFound`). Traveler NPC (`NPCId` Traveler, StoryPresence requires `Act1.TravelerFound`). EncounterDirector with the opening beast (requires `Act1.TravelerFound`, CompletesFlag `Act1.BeastSlain`). | Level: `Act1.TravelerFound`, `Act1.BeastSlain` |
 | 4 | The traveler thanks her and asks for "his" stone. | The stone (`Stone_Lastlight`) with StoryPresence requiring `Act1.BeastSlain`. | Talk: `Act1.TravelerThanked` |
@@ -60,9 +64,15 @@ Lore Section 0 locks a traversal use for the first summon ("leap boost or ledge 
 
 To hook it up in BP_MainCharacter, bind an input (for example summon + jump) to `TrySummonGruxLeap`, and play the animation and sound from `OnGruxLeap`. `GruxLeapVFX` is the burst at her feet.
 
+### GDC booth slice
+
+The booth build does not follow story order. It starts at the Sequence 3 attack ("Lastlight, tonight") and runs through the outskirts beast, the stone fusing, the Grux mist and the first Grux leap across the gap: 8 to 10 minutes. It skips the prologue and the morning. `Calamity.Act1.JumpTo 3` already sets up its starting state for testing.
+
 ### Still open (lore Section 12)
 
 - What Corin gives Asha. `Corin_Gift` deliberately never names it.
+- What drew the creatures on the prologue night. Lean: Asha's dormant essence; ordinary monsters are acceptable. The prologue must work either way.
+- How the spar is built: a Corin opponent that can't be beaten, or a scripted fight that ends after her first hit.
 - Maren is a placeholder name.
 - The hunt's enemy, the attack's waves, and the beast's look are placeholders until there is art.
 
