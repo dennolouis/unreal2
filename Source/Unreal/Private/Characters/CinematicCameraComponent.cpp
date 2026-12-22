@@ -6,11 +6,13 @@
 #include "Kismet/GameplayStatics.h"
 #include "Camera/CameraComponent.h"
 #include "Camera/CameraShakeBase.h"
+#include "Components/WidgetComponent.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/SpringArmComponent.h"
+#include "UObject/UObjectIterator.h"
 
 namespace
 {
@@ -572,9 +574,20 @@ void UCinematicCameraComponent::HideHUDWidgets()
 	TArray<UUserWidget*> Widgets;
 	UWidgetBlueprintLibrary::GetAllWidgetsOfClass(World, Widgets, UUserWidget::StaticClass(), /*TopLevelOnly*/ true);
 
+	Widgets.RemoveAll([](const UUserWidget* Widget) { return !IsValid(Widget) || !Widget->IsInViewport(); });
+
+	// Enemy health bars and the lock-on marker are screen-space widget components, which don't count as viewport widgets.
+	for (TObjectIterator<UWidgetComponent> It; It; ++It)
+	{
+		if (It->GetWorld() == World && It->GetWidgetSpace() == EWidgetSpace::Screen && IsValid(It->GetUserWidgetObject()))
+		{
+			Widgets.Add(It->GetUserWidgetObject());
+		}
+	}
+
 	for (UUserWidget* Widget : Widgets)
 	{
-		if (!IsValid(Widget) || !Widget->IsInViewport() || HiddenWidgets.Contains(Widget)) continue;
+		if (HiddenWidgets.Contains(Widget)) continue;
 
 		bool bKeep = false;
 		for (const TSubclassOf<UUserWidget>& KeepClass : HUDWidgetsToKeep)

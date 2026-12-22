@@ -22,6 +22,11 @@ DECLARE_DYNAMIC_MULTICAST_SPARSE_DELEGATE_OneParam(
 );
 
 DECLARE_DYNAMIC_MULTICAST_SPARSE_DELEGATE(
+	FOnStaminaRefusedSignature,
+	UStatsComponent, OnStaminaRefusedDelegate
+);
+
+DECLARE_DYNAMIC_MULTICAST_SPARSE_DELEGATE(
 	FOnZeroHealthSignature,
 	UStatsComponent, OnZeroHealthDelegate
 );
@@ -58,6 +63,10 @@ public:
 
 	UPROPERTY(BlueprintAssignable)
 	FOnStaminaPercentUpdateSignature OnStaminaPercentUpdateDelegate;
+
+	// The player tried something they don't have the stamina for.
+	UPROPERTY(BlueprintAssignable)
+	FOnStaminaRefusedSignature OnStaminaRefusedDelegate;
 
 	UPROPERTY(BlueprintAssignable)
 	FOnSpecialGagePercentUpdateSignature OnSpecialGagePercentUpdateDelegate;

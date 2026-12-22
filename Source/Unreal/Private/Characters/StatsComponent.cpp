@@ -5,6 +5,7 @@
 #include "Kismet/KismetMathLibrary.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Interfaces/Fighter.h"
+#include "Engine/World.h"
 
 // Sets default values for this component's properties
 UStatsComponent::UStatsComponent()

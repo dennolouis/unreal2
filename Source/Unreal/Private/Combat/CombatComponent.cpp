@@ -20,6 +20,9 @@
 #include "Camera/CameraShakeBase.h"
 #include "Engine/OverlapResult.h"
 #include "Engine/DamageEvents.h"
+#include "Engine/World.h"
+#include "Animation/AnimMontage.h"
+#include "Components/SkeletalMeshComponent.h"
 
 // Sets default values for this component's properties
 UCombatComponent::UCombatComponent()
@@ -205,6 +208,7 @@ void UCombatComponent::ComboAttack()
 
 		if (IPlayerRef && !IPlayerRef->HasEnoughStamina(StaminaCost))
 		{
+			IPlayerRef->NotifyStaminaRefused();
 			return;
 		}
 	}
@@ -293,6 +297,7 @@ void UCombatComponent::HeavyAttack()
 		// Check if the player has enough stamina for a heavy attack
 		if (IPlayerRef && !IPlayerRef->HasEnoughStamina(HeavyStaminaCost))
 		{
+			IPlayerRef->NotifyStaminaRefused();
 			return;
 		}
 	}
@@ -667,6 +672,7 @@ void UCombatComponent::StartAirDive()
 		IMainplayer* IPlayerRef{ Cast<IMainplayer>(CharacterRef) };
 		if (IPlayerRef && !IPlayerRef->HasEnoughStamina(AirDiveStaminaCost))
 		{
+			IPlayerRef->NotifyStaminaRefused();
 			return;
 		}
 	}

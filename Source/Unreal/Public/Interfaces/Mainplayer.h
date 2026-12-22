@@ -25,6 +25,9 @@ public:
 
 	virtual bool HasEnoughStamina(float Cost) { return true; }
 
+	// Call when an action the player asked for fails for lack of stamina, so the HUD can show it.
+	virtual void NotifyStaminaRefused() {}
+
 	virtual bool SpecialGageFull() { return true; }
 
 	virtual bool HasEnoughSpecialGage(float Cost) { return true; }

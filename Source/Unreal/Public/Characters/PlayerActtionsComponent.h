@@ -4,6 +4,8 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "GameFramework/Character.h"
+#include "Sound/SoundWave.h"
 #include "PlayerActtionsComponent.generated.h"
 
 class UParticleSystem;
@@ -110,4 +112,7 @@ public:
 
 private:
 	bool bIsSprinting{ false };
+
+	/** The HUD was already told this sprint ran dry. Cleared when the key is released (Walk). */
+	bool bSprintRefusalShown{ false };
 };
