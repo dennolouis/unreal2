@@ -21,6 +21,11 @@
 #include "Combat/EnemyProjectile.h"
 #include "Interfaces/Fighter.h"
 #include "GameFramework/PlayerController.h"
+#include "Animation/AnimMontage.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Engine/World.h"
+#include "TimerManager.h"
+#include "Camera/CameraShakeBase.h"
 
 UBlockComponent::UBlockComponent()
 {
@@ -314,6 +319,7 @@ bool UBlockComponent::Check(AActor* Opponent)
 	{
 		UE_LOG(LogTemp, Log, TEXT("[Block] Block failed vs %s (Dot=%.2f, behind=%d, enough stamina=%d)."),
 			*GetNameSafe(Opponent), Result, Result > 0.0 ? 1 : 0, PlayerRef->HasEnoughStamina(StaminaCost) ? 1 : 0);
+		if (Result <= 0.0) { PlayerRef->NotifyStaminaRefused(); }
 		return true;
 	}
 

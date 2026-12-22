@@ -111,6 +111,7 @@ public:
 	virtual float GetDamage() override;
 
 	virtual bool HasEnoughStamina(float Cost) override;
+	virtual void NotifyStaminaRefused() override;
 	virtual bool SpecialGageFull() override;
 	virtual bool HasEnoughSpecialGage(float Cost) override;
 

@@ -18,6 +18,12 @@
 #include "NiagaraSystem.h"
 #include "NiagaraFunctionLibrary.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Animation/AnimMontage.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Engine/World.h"
+#include "Particles/ParticleSystem.h"
+#include "Sound/SoundBase.h"
+#include "Camera/CameraShakeBase.h"
 
 
 // Sets default values
@@ -166,6 +172,11 @@ float AMainCharacter::GetDamage()
 bool AMainCharacter::HasEnoughStamina(float Cost)
 {
 	return StatsComp->Stats[EStat::Stamina] >= Cost;
+}
+
+void AMainCharacter::NotifyStaminaRefused()
+{
+	StatsComp->OnStaminaRefusedDelegate.Broadcast();
 }
 
 bool AMainCharacter::SpecialGageFull()
@@ -331,6 +342,7 @@ void AMainCharacter::CustomJump()
 
 		if (IPlayerRef && !IPlayerRef->HasEnoughStamina(AnimCancelStaminaCost))
 		{
+			IPlayerRef->NotifyStaminaRefused();
 			return;
 		}
 

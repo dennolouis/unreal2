@@ -12,6 +12,9 @@
 #include "Camera/CameraComponent.h"
 #include <Kismet/GameplayStatics.h>
 #include "CascadeFunctionLibrary.h"
+#include "Engine/World.h"
+#include "Animation/AnimMontage.h"
+#include "TimerManager.h"
 
 
 // Sets default values for this component's properties
@@ -67,7 +70,11 @@ void UPlayerActtionsComponent::Sprint()
 	{
 		if (bIsSprinting)
 		{
+			// Once per key hold: regen briefly restarts the sprint while the key stays down.
+			const bool bRefusalShown = bSprintRefusalShown || !bCanSprint;
+			if (!bCanSprint && !bSprintRefusalShown) { IPlayerRef->NotifyStaminaRefused(); }
 			Walk(); // reset speed & FOV
+			bSprintRefusalShown = bRefusalShown;
 		}
 		return;
 	}
@@ -89,6 +96,7 @@ void UPlayerActtionsComponent::Sprint()
 
 void UPlayerActtionsComponent::Walk()
 {
+	bSprintRefusalShown = false;
 	if (!MovementComp) { return; }
 
 	MovementComp->MaxWalkSpeed = WalkSpeed;
@@ -205,6 +213,7 @@ void UPlayerActtionsComponent::Roll()
 		}
 		else
 		{
+			IPlayerRef->NotifyStaminaRefused();
 			return; // Not enough stamina
 		}
 	}
@@ -218,6 +227,7 @@ void UPlayerActtionsComponent::Roll()
 
 	if (!IPlayerRef->HasEnoughStamina(RollCost))
 	{
+		IPlayerRef->NotifyStaminaRefused();
 		return;
 	}
 
@@ -228,6 +238,7 @@ void UPlayerActtionsComponent::Roll()
 	{
 		if (!IPlayerRef->HasEnoughStamina(MainCharacterRef->AnimCancelStaminaCost))
 		{
+			IPlayerRef->NotifyStaminaRefused();
 			return;
 		}
 		bCancelledAttack = true;
