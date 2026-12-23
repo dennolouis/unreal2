@@ -2,6 +2,7 @@
 
 #include "UI/SCalamityLoadingScreen.h"
 
+#include "Engine/Font.h"
 #include "Engine/Texture2D.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/SOverlay.h"
@@ -21,6 +22,12 @@ namespace
 		Brush.DrawAs = ESlateBrushDrawType::Image;
 		Brush.SetResourceObject(Texture);
 		Brush.ImageSize = FVector2D(Texture->GetSizeX(), Texture->GetSizeY());
+	}
+
+	// The game's font, or the engine default in the given style when none is set.
+	FSlateFontInfo MakeFont(const UFont* Font, const FName FallbackStyle, const int32 Size)
+	{
+		return Font ? FSlateFontInfo(Font, Size) : FCoreStyle::GetDefaultFontStyle(FallbackStyle, Size);
 	}
 }
 
@@ -43,11 +50,11 @@ void SCalamityLoadingScreen::Construct(const FArguments& InArgs)
 		MakeTextureBrush(TipBorderBrush, InArgs._TipBorderTexture);
 	}
 
-	FSlateFontInfo TipFont = FCoreStyle::GetDefaultFontStyle("Regular", InArgs._TipFontSize);
+	FSlateFontInfo TipFont = MakeFont(InArgs._TextFont, "Regular", InArgs._TipFontSize);
 	TipFont.OutlineSettings.OutlineSize = 2;
 	TipFont.OutlineSettings.OutlineColor = FLinearColor::Black;
 
-	FSlateFontInfo LoadingFont = FCoreStyle::GetDefaultFontStyle("Bold", 28);
+	FSlateFontInfo LoadingFont = MakeFont(InArgs._TextFont, "Bold", 28);
 	LoadingFont.OutlineSettings.OutlineSize = 2;
 	LoadingFont.OutlineSettings.OutlineColor = FLinearColor::Black;
 

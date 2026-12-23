@@ -8,6 +8,7 @@
 #include "LoadingScreenSubsystem.generated.h"
 
 class SCalamityLoadingScreen;
+class UFont;
 class UTexture2D;
 class UWorld;
 struct FWorldContext;
@@ -79,6 +80,9 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UTexture2D> TipBorderTexture;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UFont> TextFont;
 
 	TSharedPtr<SCalamityLoadingScreen> OverlayWidget;
 	FTSTicker::FDelegateHandle TickHandle;

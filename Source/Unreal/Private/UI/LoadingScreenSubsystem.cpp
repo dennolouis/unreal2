@@ -6,6 +6,7 @@
 #include "UI/SCalamityLoadingScreen.h"
 
 #include "Engine/Engine.h"
+#include "Engine/Font.h"
 #include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/Texture2D.h"
@@ -38,7 +39,7 @@ void ULoadingScreenSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
 
-	// Load the textures up front so they are ready (and never GC'd) when a map change starts.
+	// Load the textures and font up front so they are ready (and never GC'd) when a map change starts.
 	const UCalamityLoadingScreenSettings* Settings = GetDefault<UCalamityLoadingScreenSettings>();
 	for (const TSoftObjectPtr<UTexture2D>& SoftTexture : Settings->BackgroundImages)
 	{
@@ -52,6 +53,7 @@ void ULoadingScreenSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 		}
 	}
 	TipBorderTexture = Settings->TipBorderImage.LoadSynchronous();
+	TextFont = Settings->TextFont.LoadSynchronous();
 
 	FCoreUObjectDelegates::PreLoadMapWithContext.AddUObject(this, &ULoadingScreenSubsystem::HandlePreLoadMap);
 	FCoreUObjectDelegates::PostLoadMapWithWorld.AddUObject(this, &ULoadingScreenSubsystem::HandlePostLoadMap);
@@ -164,6 +166,7 @@ TSharedRef<SCalamityLoadingScreen> ULoadingScreenSubsystem::MakeLoadingWidget() 
 	return SNew(SCalamityLoadingScreen)
 		.BackgroundTexture(BackgroundTextures.IsValidIndex(BackgroundIndex) ? BackgroundTextures[BackgroundIndex].Get() : nullptr)
 		.TipBorderTexture(TipBorderTexture.Get())
+		.TextFont(TextFont.Get())
 		.Tips(Settings->Tips)
 		.FirstTipIndex(FirstTipIndex)
 		.TipCycleInterval(Settings->TipCycleInterval)
