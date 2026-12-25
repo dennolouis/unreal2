@@ -21,8 +21,8 @@ $WinStagingDir   = "$PSScriptRoot\Build\Windows"
 $LinuxStagingDir = "$PSScriptRoot\Build\Linux"
 
 # Itch Targets
-$WinItchTarget   = "dennolouis/play-test-unreal:win"
-$LinuxItchTarget = "dennolouis/play-test-unreal:linux"
+$WinItchTarget   = "dennolouis/calamity-rebirth:win"
+$LinuxItchTarget = "dennolouis/calamity-rebirth:linux"
 
 $BuildFailed =$false
 
