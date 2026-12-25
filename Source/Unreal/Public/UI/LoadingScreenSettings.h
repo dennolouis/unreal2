@@ -6,6 +6,7 @@
 #include "Engine/DeveloperSettings.h"
 #include "LoadingScreenSettings.generated.h"
 
+class UFont;
 class UTexture2D;
 
 /**
@@ -29,6 +30,10 @@ public:
 	// Optional image drawn behind the tip text bar at the bottom of the screen.
 	UPROPERTY(Config, EditAnywhere, Category = "Visuals", meta = (AllowedClasses = "/Script/Engine.Texture2D"))
 	TSoftObjectPtr<UTexture2D> TipBorderImage;
+
+	// Font for all loading-screen text. Engine default when empty.
+	UPROPERTY(Config, EditAnywhere, Category = "Visuals", meta = (AllowedClasses = "/Script/Engine.Font"))
+	TSoftObjectPtr<UFont> TextFont;
 
 	// Text shown next to the throbber.
 	UPROPERTY(Config, EditAnywhere, Category = "Visuals")
